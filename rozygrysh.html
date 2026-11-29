@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Участвовать в розыгрыше · ArJai</title>
-<meta name="description" content="Получите свой номер участника розыгрыша на концерте студии ArJai.">
+<meta name="description" content="Получите свой номер участника в розыгрыше на новогоднем концерте студии ArJai.">
 <meta property="og:title" content="Участвуйте в розыгрыше на концерте ArJai">
 <meta property="og:description" content="Нажмите кнопку и получите свой номер участника. На концерте разыграем подарки!">
 <meta property="og:image" content="https://quickorder65-eng.github.io/Arjai/assets/og-image.png">
@@ -81,7 +81,7 @@ canvas#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-
   <span class="kicker" id="kicker">Розыгрыш</span>
   <h1 id="h1">Участвуйте в розыгрыше</h1>
   <p class="event" id="event"></p>
-  <p class="lead" id="lead">Нажмите кнопку и получите свой номер участника. На концерте разыграем подарки среди всех номеров!</p>
+  <p class="lead" id="lead">Получите свой номер участника в розыгрыше на новогоднем концерте.</p>
   <div class="machine" id="machine" aria-live="polite"></div>
   <div class="fields" id="fields">
     <input class="name" id="name" type="text" maxlength="60" autocomplete="name" placeholder="Ваше имя">
@@ -107,13 +107,13 @@ canvas#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-
   var $ = function (id) { return document.getElementById(id); };
   var kk = /[?&]lang=kk\b/.test(location.search) || (function () { try { return localStorage.getItem("arjai-lang") === "kk"; } catch (e) { return false; } })();
   var T = kk ? {
-    kicker: "Ұтыс ойыны", h1: "Ұтыс ойынына қатысыңыз", lead: "Батырманы басып, қатысушы нөміріңізді алыңыз. Концертте барлық нөмірлер арасында сыйлықтар ойнатылады!",
+    kicker: "Ұтыс ойыны", h1: "Ұтыс ойынына қатысыңыз", lead: "Жаңа жылдық концерттегі ұтыс ойынына қатысушы нөміріңізді алыңыз.",
     name: "Атыңыз", phone: "Телефон, мысалы 8 707 123 45 67", hint: "Жеңімпазбен телефон арқылы хабарласамыз. Оны тек студия көреді.",
     needName: "Атыңызды жазыңыз", needPhone: "Телефон нөмірін толық жазыңыз", busy: "Қазір қатысушылар көп. Бір минуттан кейін қайта көріңіз.", limit: "Бұл құрылғыдан нөмірлер жеткілікті алынды.", go: "Ұтыс ойынына қатысу", wait: "Нөміріңіз шығып жатыр…", got: "Сіздің қатысушы нөміріңіз: ", already: "Сіз қатысып жатырсыз. Нөміріңіз: ",
     note: "Осы экранның скриншотын жасаңыз. Нөмір осында да сақталады: сілтемені қайта ашсаңыз, оны көресіз.", save: "Суретті сақтау", wa: "WhatsApp-қа жазу",
     err: "Болмады. Интернетті тексеріп, қайта көріңіз.", waMsg: "Сәлеметсіз бе! Мен ұтыс ойынына қатысамын, нөмірім ", site: "Сайтқа", ticket: "Қатысушы нөмірі"
   } : {
-    kicker: "Розыгрыш", h1: "Участвуйте в розыгрыше", lead: "Нажмите кнопку и получите свой номер участника. На концерте разыграем подарки среди всех номеров!",
+    kicker: "Розыгрыш", h1: "Участвуйте в розыгрыше", lead: "Получите свой номер участника в розыгрыше на новогоднем концерте.",
     name: "Ваше имя", phone: "Телефон, например 8 707 123 45 67", hint: "По телефону мы свяжемся с победителем. Он виден только студии.",
     needName: "Напишите ваше имя", needPhone: "Напишите номер телефона полностью", busy: "Сейчас много участников. Попробуйте через минуту.", limit: "С этого устройства уже получено достаточно номеров.", go: "Участвовать в розыгрыше", wait: "Выпадает ваш номер…", got: "Ваш номер участника: ", already: "Вы уже участвуете. Ваш номер: ",
     note: "Сделайте скриншот этого экрана. Номер сохранится и здесь: откройте эту ссылку снова, и вы его увидите.", save: "Сохранить картинку", wa: "Написать в WhatsApp",
@@ -148,16 +148,22 @@ canvas#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-
     if (txt && !saved()) $("lead").textContent = txt;
   }).catch(function () { /* без названия */ });
 
-  /* барабаны с цифрами: 4 цифры */
-  var N = 4, REPEAT = 6, reels = [];
-  for (var i = 0; i < N; i++) {
-    var reel = document.createElement("div"); reel.className = "reel";
-    var strip = document.createElement("div"); strip.className = "strip";
-    for (var k = 0; k < REPEAT; k++) for (var d = 0; d < 10; d++) { var s = document.createElement("span"); s.textContent = d; strip.appendChild(s); }
-    reel.appendChild(strip); $("machine").appendChild(reel); reels.push({ el: reel, strip: strip, pos: 0 });
+  /* барабаны с цифрами: номера двузначные, если их станет больше 90 — барабанов станет три */
+  var N = 0, REPEAT = 6, reels = [];
+  function build(n) {
+    if (n === N) return;
+    N = n; reels = []; $("machine").textContent = "";
+    for (var i = 0; i < N; i++) {
+      var reel = document.createElement("div"); reel.className = "reel";
+      var strip = document.createElement("div"); strip.className = "strip";
+      for (var k = 0; k < REPEAT; k++) for (var d = 0; d < 10; d++) { var s = document.createElement("span"); s.textContent = d; strip.appendChild(s); }
+      reel.appendChild(strip); $("machine").appendChild(reel); reels.push({ el: reel, strip: strip, pos: 0 });
+    }
   }
+  build(2);
   function cell() { return reels[0].el.getBoundingClientRect().height; }
   function setTo(num, animate) {
+    if (num) build(Math.max(2, String(num).length));
     var digits = String(num).padStart(N, "0").split("").map(Number), h = cell(), longest = 0;
     reels.forEach(function (r, i) {
       var target = (animate ? (REPEAT - 1) * 10 : 0) + digits[i];
@@ -263,7 +269,15 @@ canvas#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-
 
   setTo(0, false);
   var had = saved();
-  if (had) show(had, true, false);
+  if (had) {
+    show(had, true, false);
+    /* номер из прошлого розыгрыша (лист номеров очистили) — забываем и даём участвовать заново */
+    fetch(API + "?part=tickets&t=" + Date.now()).then(function (r) { return r.json(); }).then(function (o) {
+      if (!o || !o.numbers || o.numbers.indexOf(Number(had)) >= 0) return;
+      try { localStorage.removeItem(KEY); } catch (e) { /* без памяти */ }
+      location.reload();
+    }).catch(function () { /* оставляем как есть */ });
+  }
 })();
 </script>
 </body>

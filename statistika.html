@@ -67,6 +67,15 @@ h2 { margin: 0 0 6px; font-size: 22px; line-height: 1.2; }
 .mini span { font-size: 16px; color: var(--ink-2); }
 .me { margin-top: 18px; padding: 18px 20px; border-radius: 18px; background: var(--soft); font-size: 16px; color: var(--ink-2); }
 .me button { margin-top: 10px; min-height: 48px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
+.dirs { display: grid; gap: 14px; }
+.dir .row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 17px; }
+.dir .row > span:last-child { flex: none; white-space: nowrap; }
+.dir .row b { font-size: 20px; }
+.dir .row small { color: var(--ink-2); font-size: 15px; white-space: nowrap; }
+.dir .bar { height: 14px; position: relative; }
+.dir .bar em { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 8px; background: var(--green); }
+.wait { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; padding: 16px 20px; border-radius: 18px; background: #fff7e0; border: 1px solid #f1dc9c; font-size: 17px; }
+.wait b { font-size: 20px; }
 .state { padding: 60px 10px; text-align: center; color: var(--ink-2); font-size: 18px; }
 @media (max-width: 760px) {
   .cards { grid-template-columns: 1fr; }
@@ -128,6 +137,7 @@ h2 { margin: 0 0 6px; font-size: 22px; line-height: 1.2; }
   function render() {
     var p = data.periods[period];
     var html = "";
+    if (data.reviewsWaiting) html += '<div class="wait"><span>Новых отзывов ждут проверки: <b>' + data.reviewsWaiting + '</b></span><span>Откройте таблицу, лист «Отзывы», и поставьте «да» тем, что можно показать на сайте.</span></div>';
     html += '<div class="cards">' +
       '<div class="card"><span class="big">' + p.people + '</span><span class="lbl">' + word(p.people, "человек зашёл", "человека зашли", "человек зашли") + ' на сайт</span><span class="sub">' + NAMES[period] + ", визитов: " + p.visits + "</span></div>" +
       '<div class="card"><span class="big">' + num(p.avgMin) + '</span><span class="lbl">' + word(Math.round(p.avgMin), "минута", "минуты", "минут") + ' в среднем</span><span class="sub">столько человек проводит на сайте</span></div>' +
@@ -143,6 +153,12 @@ h2 { margin: 0 0 6px; font-size: 22px; line-height: 1.2; }
     }).join("") + "</div>";
     if (p.sent) html += '<div class="small" style="margin-top:18px"><div class="mini"><b>' + num(p.sendMin) + ' мин</b><span>в среднем заполняют анкету до отправки</span></div><div class="mini"><b>' + num(p.siteBeforeSendMin) + ' мин</b><span>в среднем были на сайте до заявки</span></div></div>';
     html += "</section>";
+
+    var dirs = p.dirs || [], dmx = Math.max.apply(null, dirs.map(function (d) { return d[1]; }).concat([1]));
+    html += "<section><h2>Что выбирают</h2><p class=\"say\">Сколько человек выбрали направление в анкете или в форме записи. <b>Зелёным</b> — сколько из них отправили заявку.</p>" +
+      (dirs.length ? '<div class="dirs">' + dirs.map(function (d) {
+        return '<div class="dir"><div class="row"><span>' + esc(d[0]) + "</span><span><b>" + d[1] + "</b> <small>" + word(d[1], "человек", "человека", "человек") + (d[2] ? " · заявок: " + d[2] : "") + '</small></span></div><div class="bar"><i style="width:' + (d[1] / dmx * 100) + '%"></i><em style="width:' + (d[2] / dmx * 100) + '%"></em></div></div>';
+      }).join("") + "</div>" : '<p class="empty">Пока никто не выбирал ' + NAMES[period] + ".</p>") + "</section>";
 
     html += "<section><h2>Где бросают анкету</h2><p class=\"say\">Люди открыли анкету, но заявку не отправили. Здесь видно, на каком месте они остановились.</p>" + list(p.drop, ["человек", "человека", "человек"]) + "</section>";
 

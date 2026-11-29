@@ -921,9 +921,17 @@
       sync();
     }
 
-    var lastStat = "";
+    var lastStat = "", lastDir = "";
+    /* направление для статистики: предмет из анкеты или раздел (ремонт, звукозапись, ДоСи) */
+    var ROUTE_DIR = { workshop: "workshop", recording: "recording", staff: "dosi-teacher", teacher: "dosi-teacher", owner: "dosi-school", other: "other-q" };
+    function dirKey() {
+      if (!state.route) return state.preset || "";
+      if (ROUTE_DIR[state.route]) return ROUTE_DIR[state.route];
+      return (state.answers.dir ? state.answers.dir.k : state.preset) || "";
+    }
     function statStep() {
-      var f = flow(), name, det;
+      var f = flow(), name, det, dk = dirKey();
+      if (dk && dk !== lastDir) { lastDir = dk; Stat.ev("Выбрал направление", dk); }
       if (state.thanks) return;
       if (state.step === 0) { name = "Шаг анкеты"; det = "выбор: " + (state.filter || "начало"); }
       else if (state.step <= f.length) { name = "Шаг анкеты"; det = state.route + " · " + f[state.step - 1] + " (" + qNum() + " из " + total() + ")"; }
@@ -1043,7 +1051,7 @@
         var name = input.value.trim();
         return UI.hello + (name ? " " + UI.myName + name + "." : "") + (msg ? " " + msg : "") + "\n" + T.sent + "\n" + sum.join("\n");
       }
-      function send(msg) { Stat.ev("Отправил заявку", state.route); lastLink = waLink(compose(msg)); window.open(lastLink, "_blank", "noopener"); state.thanks = true; render(); }
+      function send(msg) { Stat.ev("Отправил заявку", state.route + " · " + (dirKey() || "learn")); lastLink = waLink(compose(msg)); window.open(lastLink, "_blank", "noopener"); state.thanks = true; render(); }
       box.querySelector(".qz-send").addEventListener("click", function () { send(ctaMsg); });
       var altBox = box.querySelector(".qz-alt");
       if (alt) {
@@ -1115,9 +1123,9 @@
     var preview = /[?&]afisha=1\b/.test(location.search);
     var T = LANG === "kk"
       ? { tag: "Афиша", close: "Жабу", open: "Афишаны ашу", msg: "Сәлеметсіз бе! Келгім келеді: ", btn: "Барғым келеді", map: "Картадан ашу", qr: "Телефон камерасымен сканерлеңіз",
-          rText: "Қатысушы нөміріңізді алыңыз. Концертте сыйлықтар ұтысқа тігіледі!", rGet: "Ұтысқа қатысу", rYours: "Сіздің қатысушы нөміріңіз", rKeep: "Скриншот жасап алыңыз да, нөмірді концертте көрсетіңіз", rChip: "Нөмір" }
+          rText: "Жаңа жылдық концерттегі ұтыс ойынына қатысушы нөміріңізді алыңыз", rGet: "Ұтысқа қатысу", rYours: "Сіздің қатысушы нөміріңіз", rKeep: "Скриншот жасап алыңыз да, нөмірді концертте көрсетіңіз", rChip: "Нөмір" }
       : { tag: "Афиша", close: "Закрыть", open: "Открыть афишу", msg: "Здравствуйте! Хочу прийти: ", btn: "Хочу прийти", map: "Открыть на карте", qr: "Наведите камеру телефона",
-          rText: "Получите свой номер участника. На концерте разыграем подарки!", rGet: "Участвовать в розыгрыше", rYours: "Ваш номер участника", rKeep: "Сделайте скриншот и покажите номер на концерте", rChip: "Номер" };
+          rText: "Получите свой номер участника в розыгрыше на новогоднем концерте", rGet: "Участвовать в розыгрыше", rYours: "Ваш номер участника", rKeep: "Сделайте скриншот и покажите номер на концерте", rChip: "Номер" };
 
     function parseDate(s) {
       var m = /Date\((\d+),(\d+),(\d+)/.exec(s);
@@ -1362,6 +1370,178 @@
       box.appendChild(btn);
       return box;
     }
+  })();
+
+  /* ===== Отзывы учеников =====
+     Кнопки [data-review] открывают форму. Отзыв уходит в Apps Script и ложится на лист «Отзывы» со статусом «нет».
+     На сайте показываются только те, где Сауле поставила «да» (?part=reviews). */
+  (function reviews() {
+    var boxes = document.querySelectorAll(".rv-cards");
+    var opens = document.querySelectorAll("[data-review]");
+    if (!ARJAI_API || !window.fetch || (!boxes.length && !opens.length)) return;
+    var kk = LANG === "kk";
+    var WHO = [["student", "Ученик", "Оқушы"], ["parent", "Родитель ученика", "Оқушының ата-анасы"], ["teacher", "Педагог, учусь по ДоСи", "Педагог, ДоСи бойынша оқимын"]];
+    var DIRS = [["Вокал", "Вокал"], ["Фортепиано", "Фортепиано"], ["Гитара", "Гитара"], ["Теория музыки", "Музыка теориясы"], ["Дирижирование", "Дирижерлік"], ["Хор", "Хор"], ["Система ДоСи", "ДоСи жүйесі"], ["Мастерская", "Шеберхана"], ["Звукозапись", "Дыбыс жазу"]];
+    var T = kk ? {
+      title: "Пікір қалдыру", sub: "Пікір тексерілгеннен кейін сайтта шығады.", name: "Атыңыз", namePh: "Мысалы, Айгерім", who: "Сіз кімсіз", dir: "Не оқисыз", dirAny: "Таңдамау",
+      text: "Пікіріңіз", textPh: "Сабақтар қалай өтеді, не өзгерді, ұстазға не айтқыңыз келеді", agree: "Пікірімді атыммен сайтта жариялауға келісемін",
+      send: "Пікір жіберу", sending: "Жіберіп жатырмыз…", close: "Жабу",
+      errName: "Атыңызды жазыңыз", errText: "Сәл толығырақ жазыңыз, кемінде бір-екі сөйлем", errAgree: "Жариялауға келісім белгісін қойыңыз", errLink: "Сілтемелерсіз жазыңыз",
+      errBusy: "Қазір пікір көп. Бір минуттан кейін қайта жіберіңіз.", errLimit: "Бүгін осы құрылғыдан пікірлер жеткілікті жіберілді.", errNet: "Жіберілмеді. Интернетті тексеріп, қайта көріңіз.",
+      thanks: "Рахмет! Пікіріңіз жіберілді", thanksSub: "Студия оны оқығаннан кейін сайтта шығады.", more: "Толық оқу", less: "Жию"
+    } : {
+      title: "Оставить отзыв", sub: "Отзыв появится на сайте после проверки.", name: "Ваше имя", namePh: "Например, Айгерим", who: "Кто вы", dir: "Что изучаете", dirAny: "Не указывать",
+      text: "Ваш отзыв", textPh: "Как проходят занятия, что изменилось, что хотите сказать педагогу", agree: "Согласен(на), чтобы отзыв с моим именем опубликовали на сайте",
+      send: "Отправить отзыв", sending: "Отправляем…", close: "Закрыть",
+      errName: "Напишите ваше имя", errText: "Напишите чуть подробнее, хотя бы пару предложений", errAgree: "Отметьте согласие на публикацию", errLink: "Напишите без ссылок",
+      errBusy: "Сейчас много отзывов. Отправьте ещё раз через минуту.", errLimit: "С этого устройства сегодня уже отправлено достаточно отзывов.", errNet: "Не получилось отправить. Проверьте интернет и попробуйте ещё раз.",
+      thanks: "Спасибо! Отзыв отправлен", thanksSub: "Он появится на сайте после того, как студия его прочитает.", more: "Читать полностью", less: "Свернуть"
+    };
+    function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+    function whoKey(who) { for (var i = 0; i < WHO.length; i++) if (WHO[i][1] === who || WHO[i][2] === who) return WHO[i][0]; return "student"; }
+    function whoText(who) { for (var i = 0; i < WHO.length; i++) if (WHO[i][1] === who || WHO[i][2] === who) return WHO[i][kk ? 2 : 1]; return who; }
+    function dirText(d) { for (var i = 0; i < DIRS.length; i++) if (DIRS[i][0] === d) return DIRS[i][kk ? 1 : 0]; return d; }
+
+    /* ---- показ одобренных отзывов ---- */
+    var CACHE = "arjai-reviews";
+    function card(r) {
+      var c = el("figure", "rv-card");
+      var q = el("blockquote", "rv-text", r.text);
+      c.appendChild(q);
+      if (r.text.length > 360) {
+        q.classList.add("cut");
+        var more = el("button", "rv-more", T.more);
+        more.type = "button";
+        more.addEventListener("click", function () { var cut = q.classList.toggle("cut"); more.textContent = cut ? T.more : T.less; });
+        c.appendChild(more);
+      }
+      var cap = el("figcaption");
+      cap.appendChild(el("b", null, r.name));
+      cap.appendChild(el("span", null, [whoText(r.who), dirText(r.dir)].filter(Boolean).join(", ") + (r.date ? " · " + r.date.slice(3) : "")));
+      c.appendChild(cap);
+      return c;
+    }
+    function draw(list) {
+      if (!boxes.length || !list) return;
+      Array.prototype.forEach.call(boxes, function (b) {
+        var mine = list.filter(function (r) { return whoKey(r.who) === b.getAttribute("data-rv"); });
+        b.textContent = "";
+        mine.forEach(function (r) { b.appendChild(card(r)); });
+        b.hidden = !mine.length;
+      });
+    }
+    if (boxes.length) {
+      try { draw(JSON.parse(localStorage.getItem(CACHE) || "null")); } catch (e) { /* без памяти */ }
+      fetch(ARJAI_API + "?part=reviews&t=" + Math.floor(Date.now() / 60000)).then(function (r) { return r.json(); }).then(function (o) {
+        if (!o || !o.reviews) return;
+        draw(o.reviews);
+        try { localStorage.setItem(CACHE, JSON.stringify(o.reviews)); } catch (e) { /* без памяти */ }
+      }).catch(function () { /* без отзывов */ });
+    }
+
+    /* ---- форма ---- */
+    var dlg = null, opened = 0;
+    function build() {
+      dlg = el("dialog", "enroll rv-dlg");
+      dlg.setAttribute("aria-label", T.title);
+      var f = el("form", "rv-form");
+      f.noValidate = true;
+      var head = el("div", "enroll-head");
+      var hw = el("div");
+      hw.appendChild(el("h2", null, T.title));
+      hw.appendChild(el("p", "rv-sub", T.sub));
+      head.appendChild(hw);
+      var x = el("button", "close-btn", "×"); x.type = "button"; x.setAttribute("aria-label", T.close);
+      x.addEventListener("click", function () { dlg.close(); });
+      head.appendChild(x);
+      f.appendChild(head);
+
+      function field(label, input) { var w = el("label", "rv-field"); w.appendChild(el("span", null, label)); w.appendChild(input); return w; }
+      var name = el("input"); name.name = "name"; name.maxLength = 60; name.autocomplete = "name"; name.placeholder = T.namePh;
+      f.appendChild(field(T.name, name));
+
+      var whoBox = el("div", "rv-who"); whoBox.setAttribute("role", "radiogroup");
+      WHO.forEach(function (w) {
+        var l = el("label", "rv-chip"), r = el("input"); r.type = "radio"; r.name = "who"; r.value = w[1];
+        l.appendChild(r); l.appendChild(el("span", null, w[kk ? 2 : 1])); whoBox.appendChild(l);
+      });
+      var wl = el("div", "rv-field"); wl.appendChild(el("span", null, T.who)); wl.appendChild(whoBox); f.appendChild(wl);
+
+      var dir = el("select"); dir.name = "dir";
+      var o0 = el("option", null, T.dirAny); o0.value = ""; dir.appendChild(o0);
+      DIRS.forEach(function (d) { var o = el("option", null, d[kk ? 1 : 0]); o.value = d[0]; dir.appendChild(o); });
+      f.appendChild(field(T.dir, dir));
+
+      var text = el("textarea"); text.name = "text"; text.rows = 5; text.maxLength = 1500; text.placeholder = T.textPh;
+      f.appendChild(field(T.text, text));
+
+      /* скрытое поле-ловушка: человек его не видит, программа-спамер заполняет */
+      var hp = el("input", "rv-hp"); hp.name = "website"; hp.tabIndex = -1; hp.autocomplete = "off"; hp.setAttribute("aria-hidden", "true");
+      f.appendChild(hp);
+
+      var agree = el("label", "rv-agree"), cb = el("input"); cb.type = "checkbox"; cb.name = "agree";
+      agree.appendChild(cb); agree.appendChild(el("span", null, T.agree)); f.appendChild(agree);
+
+      var err = el("p", "rv-err"); err.setAttribute("aria-live", "polite"); f.appendChild(err);
+      var go = el("button", "btn btn-red rv-send", T.send); go.type = "submit"; f.appendChild(go);
+
+      var done = el("div", "rv-done"); done.hidden = true;
+      done.appendChild(el("h2", null, T.thanks)); done.appendChild(el("p", null, T.thanksSub));
+      var ok = el("button", "btn btn-red", T.close); ok.type = "button"; ok.addEventListener("click", function () { dlg.close(); });
+      done.appendChild(ok);
+
+      [name, text].forEach(function (n) { n.addEventListener("input", function () { n.classList.remove("bad"); err.textContent = ""; }); });
+      cb.addEventListener("change", function () { err.textContent = ""; });
+      f.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var who = (f.querySelector("input[name=who]:checked") || {}).value || WHO[0][1];
+        if (name.value.trim().length < 2) { name.classList.add("bad"); name.focus(); err.textContent = T.errName; return; }
+        if (text.value.trim().length < 15) { text.classList.add("bad"); text.focus(); err.textContent = T.errText; return; }
+        if (/https?:\/\/|www\./i.test(text.value)) { text.classList.add("bad"); text.focus(); err.textContent = T.errLink; return; }
+        if (!cb.checked) { err.textContent = T.errAgree; return; }
+        var vid = ""; try { vid = localStorage.getItem("arjai-vid") || ""; } catch (e2) { /* без памяти */ }
+        go.disabled = true; go.textContent = T.sending; err.textContent = "";
+        var body = JSON.stringify({ review: 1, name: name.value.trim(), who: who, dir: dir.value, text: text.value.trim(), hp: hp.value, ms: Date.now() - opened, vid: vid, lang: LANG });
+        fetch(ARJAI_API, { method: "POST", body: body }).then(function (r) { return r.json(); }).then(function (o) {
+          if (o && o.ok) {
+            Stat.ev("Оставил отзыв", who);
+            f.querySelectorAll(".rv-field, .rv-agree, .rv-err, .rv-send").forEach(function (n) { n.hidden = true; });
+            head.querySelector(".rv-sub").hidden = true; head.querySelector("h2").hidden = true;
+            done.hidden = false;
+            name.value = ""; text.value = ""; cb.checked = false;
+            return;
+          }
+          var why = o && o.error;
+          err.textContent = why === "name" ? T.errName : why === "text" ? T.errText : why === "link" ? T.errLink : why === "busy" ? T.errBusy : why === "limit" ? T.errLimit : T.errNet;
+        }).catch(function () { err.textContent = T.errNet; }).then(function () { go.disabled = false; go.textContent = T.send; });
+      });
+      f.appendChild(done);
+      var inner = el("div", "enroll-inner"); inner.appendChild(f); dlg.appendChild(inner);
+      dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); });
+      dlg.addEventListener("close", function () { document.documentElement.style.overflow = ""; });
+      document.body.appendChild(dlg);
+    }
+    function open(kind) {
+      if (!dlg) build();
+      var f = dlg.querySelector("form");
+      f.querySelectorAll(".rv-field, .rv-agree, .rv-err, .rv-send").forEach(function (n) { n.hidden = false; });
+      dlg.querySelector(".rv-sub").hidden = false; dlg.querySelector(".enroll-head h2").hidden = false;
+      dlg.querySelector(".rv-done").hidden = true;
+      var r = f.querySelector("input[name=who][value='" + (WHO.filter(function (w) { return w[0] === kind; })[0] || WHO[0])[1] + "']");
+      if (r) r.checked = true;
+      if (kind === "teacher") f.elements.dir.value = "Система ДоСи";
+      opened = Date.now();
+      Stat.ev("Открыл форму отзыва", kind);
+      if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
+      document.documentElement.style.overflow = "hidden";
+      setTimeout(function () { try { f.elements.name.focus(); } catch (e) { /* без фокуса */ } }, 50);
+    }
+    document.addEventListener("click", function (e) {
+      var t = e.target.closest("[data-review]");
+      if (!t) return;
+      e.preventDefault();
+      open(t.getAttribute("data-review"));
+    });
   })();
 
 })();

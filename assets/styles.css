@@ -1775,3 +1775,46 @@ a.ar-get { display: inline-flex; align-items: center; justify-content: center; t
   .afisha-card .afisha-raffle:not(.got) .ar-text { flex: 1 1 100%; text-align: center; }
   .afisha-card .afisha-raffle:not(.got) .ar-get { width: 100%; }
 }
+
+/* ---------- письменные отзывы ---------- */
+.rv-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+.tab-panel .reviews + .rv-cards { margin-top: 32px; }
+@media (max-width: 1000px) { .rv-cards { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 640px) { .rv-cards { grid-template-columns: 1fr; } }
+.rv-card { margin: 0; display: flex; flex-direction: column; gap: 14px; padding: 26px 24px 22px; border-radius: var(--r-lg); background: #fff; box-shadow: 0 1px 0 var(--line), 0 10px 30px -22px rgba(23,18,15,.35); }
+.rv-text { margin: 0; font-size: 17px; line-height: 1.55; color: var(--ink); white-space: pre-line; }
+.rv-text::before { content: "«"; } .rv-text::after { content: "»"; }
+.rv-text.cut { display: -webkit-box; -webkit-line-clamp: 8; -webkit-box-orient: vertical; overflow: hidden; }
+.rv-more { align-self: flex-start; padding: 0; border: 0; background: none; color: var(--red); font: 600 15px var(--font); cursor: pointer; }
+.rv-card figcaption { margin-top: auto; display: grid; gap: 2px; }
+.rv-card figcaption b { font-size: 16px; }
+.rv-card figcaption span { font-size: 14px; color: var(--muted); }
+.rv-cta { display: flex; align-items: center; justify-content: space-between; gap: 16px 24px; flex-wrap: wrap; margin-top: 28px; padding: 22px 26px; border-radius: var(--r-lg); border: 1px solid var(--line); }
+.rv-cta p { margin: 0; color: var(--ink-2); max-width: 640px; }
+
+dialog.rv-dlg { max-height: calc(100dvh - 24px); overflow: auto; overscroll-behavior: contain; }
+.rv-form [hidden] { display: none !important; }
+.rv-form .enroll-head { gap: 16px; margin-bottom: 18px; }
+.rv-form .enroll-head h2 { font-size: clamp(26px, 6vw, 34px); }
+.rv-sub { margin: 6px 0 0; color: var(--muted); font-size: 15px; }
+.rv-field { display: grid; gap: 7px; margin-bottom: 16px; }
+.rv-field > span { font-size: 15px; font-weight: 600; color: var(--ink-2); }
+.rv-field input, .rv-field select, .rv-field textarea { width: 100%; font: 400 17px var(--font); padding: 14px 16px; border-radius: var(--r-sm); border: 1.5px solid var(--line); background: #fff; color: var(--ink); }
+.rv-field select { appearance: none; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23d71a2f' fill='none' stroke-width='1.8'/%3E%3C/svg%3E") no-repeat right 16px center; }
+.rv-field textarea { min-height: 130px; resize: vertical; line-height: 1.5; }
+.rv-field input:focus, .rv-field select:focus, .rv-field textarea:focus { outline: none; border-color: var(--red); }
+.rv-field .bad { border-color: var(--red); background: var(--red-soft); }
+.rv-who { display: flex; flex-wrap: wrap; gap: 8px; }
+.rv-chip { position: relative; cursor: pointer; }
+.rv-chip input { position: absolute; opacity: 0; pointer-events: none; }
+.rv-chip span { display: inline-block; padding: 10px 16px; border-radius: 999px; border: 1.5px solid var(--line); font-size: 15px; font-weight: 500; transition: border-color .15s, background .15s, color .15s; }
+.rv-chip input:checked + span { border-color: var(--red); background: var(--red); color: #fff; }
+.rv-chip input:focus-visible + span { outline: 2px solid var(--red); outline-offset: 2px; }
+.rv-hp { position: absolute !important; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.rv-agree { display: flex; gap: 12px; align-items: flex-start; margin: 4px 0 6px; font-size: 15px; color: var(--ink-2); cursor: pointer; }
+.rv-agree input { width: 22px; height: 22px; margin: 0; flex: none; accent-color: var(--red); }
+.rv-err { min-height: 1.3em; margin: 8px 0 12px; color: var(--red); font-size: 15px; font-weight: 500; }
+.rv-send { width: 100%; justify-content: center; }
+.rv-done { display: grid; gap: 12px; justify-items: start; padding: 4px 0; }
+.rv-done h2 { font-size: clamp(26px, 6vw, 34px); }
+.rv-done p { margin: 0 0 8px; color: var(--ink-2); }

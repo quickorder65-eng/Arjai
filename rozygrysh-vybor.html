@@ -93,15 +93,15 @@ body.full header .tools .hide-full, body.full .settings { display: none; }
 </header>
 <main>
   <span class="kicker">Выбор победителя</span>
-  <h1 id="title" contenteditable="true" spellcheck="false">Розыгрыш на зимнем концерте ArJai</h1>
+  <h1 id="title" contenteditable="true" spellcheck="false">Розыгрыш на новогоднем концерте ArJai</h1>
   <div class="machine" id="machine" aria-live="polite"></div>
   <p class="result" id="result">Нажмите «Разыграть», чтобы выбрать случайное число</p>
   <button class="go" type="button" id="go">Разыграть</button>
   <div class="settings">
     <span class="count" id="count">Загружаем номера участников…</span>
     <button class="link" type="button" id="refresh" hidden>Обновить список</button>
-    <label class="rng">от <input type="number" id="from" value="1" min="0" inputmode="numeric"></label>
-    <label class="rng">до <input type="number" id="to" value="100" min="1" inputmode="numeric"></label>
+    <label class="rng">от <input type="number" id="from" value="10" min="0" inputmode="numeric"></label>
+    <label class="rng">до <input type="number" id="to" value="99" min="1" inputmode="numeric"></label>
     <label><input type="checkbox" id="norepeat" checked> без повторов</label>
     <button class="link" type="button" id="reset">Очистить историю</button>
   </div>
@@ -118,7 +118,7 @@ body.full header .tools .hide-full, body.full .settings { display: none; }
   var pool = null;
   var fromEl = $("from"), toEl = $("to"), title = $("title"), machine = $("machine"), go = $("go"), result = $("result"), hist = $("history"), norep = $("norepeat");
   if (q.get("from")) fromEl.value = parseInt(q.get("from"), 10) || 1;
-  if (q.get("to")) toEl.value = parseInt(q.get("to"), 10) || 100;
+  if (q.get("to")) toEl.value = parseInt(q.get("to"), 10) || 99;
   if (q.get("title")) title.textContent = q.get("title");
   document.title = title.textContent + " · ArJai";
 
@@ -130,7 +130,7 @@ body.full header .tools .hide-full, body.full .settings { display: none; }
 
   function range() {
     var a = parseInt(fromEl.value, 10), b = parseInt(toEl.value, 10);
-    if (isNaN(a)) a = 1; if (isNaN(b)) b = 100;
+    if (isNaN(a)) a = 10; if (isNaN(b)) b = 99;
     return a <= b ? [a, b] : [b, a];
   }
   /* честный случайный номер: криптографический генератор браузера, без перекоса в пользу каких-то чисел */

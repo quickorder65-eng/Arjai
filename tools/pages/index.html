@@ -508,7 +508,7 @@
         <span class="tag">Отзывы</span>
         <h2>Говорят ученики</h2>
       </div>
-      <p class="lead">Ученики от 7 до 52 лет — очно и онлайн, даже из Лос-Анджелеса.</p>
+      <p class="lead">Ученики от 3 до 73 лет — очно и онлайн, даже из Лос-Анджелеса.</p>
     </div>
     <div class="tabs" role="tablist" aria-label="Отзывы по группам">
       <button class="tab" role="tab" id="t-video" aria-controls="p-video" aria-selected="true">Ученики ArJai</button>
@@ -567,20 +567,20 @@
         <p class="lead" style="margin-top:16px">Индивидуальное занятие длится 60 минут. Первый шаг — диагностика, за анкету она бесплатная.</p>
       </div>
       <div class="price-cards">
-        <div class="price-card"><span class="k">Очно · 1 раз в неделю</span><b class="v">10 000 ₸</b><span class="s">за занятие 60 минут</span></div>
-        <div class="price-card"><span class="k">Онлайн · 1 раз в неделю</span><b class="v">8 000 ₸</b><span class="s">за занятие 60 минут</span></div>
-        <div class="price-card"><span class="k">Очно · 2 раза в неделю</span><b class="v">8 000 ₸</b><span class="s">за занятие 60 минут</span></div>
-        <div class="price-card"><span class="k">Онлайн · 2 раза в неделю</span><b class="v">6 000 ₸</b><span class="s">за занятие 60 минут</span></div>
-        <div class="price-card hl"><span class="k">Очно, абонемент</span><b class="v">64 000 ₸</b><span class="s">в месяц, 2 раза в неделю</span></div>
-        <div class="price-card hl"><span class="k">Онлайн, абонемент</span><b class="v">48 000 ₸</b><span class="s">в месяц, 2 раза в неделю</span></div>
+        <div class="price-card"><span class="k">Очно · 1 раз в неделю</span><b class="v"><span data-price="lesson_offline_1">10 000 ₸</span></b><span class="s">за занятие 60 минут</span></div>
+        <div class="price-card"><span class="k">Онлайн · 1 раз в неделю</span><b class="v"><span data-price="lesson_online_1">8 000 ₸</span></b><span class="s">за занятие 60 минут</span></div>
+        <div class="price-card"><span class="k">Очно · 2 раза в неделю</span><b class="v"><span data-price="lesson_offline_2">8 000 ₸</span></b><span class="s">за занятие 60 минут</span></div>
+        <div class="price-card"><span class="k">Онлайн · 2 раза в неделю</span><b class="v"><span data-price="lesson_online_2">6 000 ₸</span></b><span class="s">за занятие 60 минут</span></div>
+        <div class="price-card hl"><span class="k">Очно, абонемент</span><b class="v"><span data-price="abon_offline">64 000 ₸</span></b><span class="s">в месяц, 2 раза в неделю</span></div>
+        <div class="price-card hl"><span class="k">Онлайн, абонемент</span><b class="v"><span data-price="abon_online">48 000 ₸</span></b><span class="s">в месяц, 2 раза в неделю</span></div>
         <p class="price-note">Вокал, фортепиано и синтезатор, все виды гитары, сольфеджио и теория музыки. Все материалы, программа и репертуар — включены.</p>
       </div>
     </div>
     <div class="price-links">
-      <a href="zanyatiya.html#scena"><span>Подготовка к событиям</span><b>15 000 ₸</b><small>60 минут · экзамены, конкурсы, кастинги</small></a>
-      <a href="masterskaya.html"><span>Мастерская</span><b>20 000–25 000 ₸</b><small>настройка фортепиано · ремонт и струны гитары</small></a>
-      <a href="zvukozapis.html"><span>Звукозапись</span><b>от 10 000 ₸</b><small>в час</small></a>
-      <a href="dosi.html#ceny-dosi"><span>Обучение учителей ДоСи</span><b>от 25 000 ₸</b><small>мастер-классы · полный курс 50 000 ₸</small></a>
+      <a href="zanyatiya.html#scena"><span>Подготовка к событиям</span><b><span data-price="stage">15 000 ₸</span></b><small>60 минут · экзамены, конкурсы, кастинги</small></a>
+      <a href="masterskaya.html"><span>Мастерская</span><b><span data-price="piano_tune" data-nocur>20 000</span>–<span data-price="guitar_full">25 000 ₸</span></b><small>настройка фортепиано · ремонт и струны гитары</small></a>
+      <a href="zvukozapis.html"><span>Звукозапись</span><b><span data-price="rec_base" data-from>от 10 000 ₸</span></b><small>в час</small></a>
+      <a href="dosi.html#ceny-dosi"><span>Обучение учителей ДоСи</span><b><span data-price="dosi_mk" data-from>от 25 000 ₸</span></b><small>мастер-классы · полный курс <span data-price="dosi_course">50 000 ₸</span></small></a>
     </div>
   </div>
 </section>
@@ -614,7 +614,7 @@
     <div class="faq-list">
       <details><summary>Как получить бесплатную диагностику?</summary><p>Пройдите анкету на сайте — ответы придут нам в WhatsApp, и мы пригласим вас на бесплатную диагностику.</p></details>
       <details><summary>Как проходит диагностика?</summary><p>Это вводная встреча: проверяем ритм, слух и интонацию, узнаём цели и ожидания, затем предлагаем программу обучения.</p></details>
-      <details><summary>Сколько стоят уроки вокала и фортепиано?</summary><p>Индивидуальное занятие 60 минут. Очно в Алматы: 10 000 ₸ при занятиях раз в неделю, 8 000 ₸ при занятиях два раза в неделю или абонемент 64 000 ₸ в месяц. Онлайн: 8 000 ₸, 6 000 ₸ или абонемент 48 000 ₸ в месяц.</p></details>
+      <details><summary>Сколько стоят уроки вокала и фортепиано?</summary><p>Индивидуальное занятие 60 минут. Очно в Алматы раз в неделю <span data-price="lesson_offline_1">10 000 ₸</span>, два раза в неделю <span data-price="lesson_offline_2">8 000 ₸</span>, абонемент на месяц <span data-price="abon_offline">64 000 ₸</span>. Онлайн раз в неделю <span data-price="lesson_online_1">8 000 ₸</span>, два раза в неделю <span data-price="lesson_online_2">6 000 ₸</span>, абонемент на месяц <span data-price="abon_online">48 000 ₸</span>.</p></details>
       <details><summary>Можно ли начать с нуля?</summary><p>Да. Даже если вы никогда не занимались музыкой — определим отправную точку и подберём программу под вашу цель.</p></details>
       <details><summary>Есть ли занятия для взрослых?</summary><p>Да. Учим от 3 до 73 лет — в видеоотзывах на сайте рассказывают ученики 40, 45 и 52 лет.</p></details>
       <details><summary>Готовите ли к конкурсам и поступлению?</summary><p>Да: к конкурсам, экзаменам и поступлению в музыкальную школу или колледж, к кастингам и концертам.</p></details>

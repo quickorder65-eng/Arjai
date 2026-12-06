@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "tools" / "pages"
 BASE = "https://quickorder65-eng.github.io/Arjai/"
-VER = "20261129a"
+VER = "20261206a"
 
 ICON_ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'
 
@@ -125,9 +125,11 @@ def ld(page, body):
 SPLASH = """<div class="film" id="splash" aria-hidden="true">
   <div class="film-shots">
     <figure class="film-shot" data-n="1"><figcaption>Ритм</figcaption></figure>
+    <figure class="film-shot" data-n="7"><figcaption>Дуэт</figcaption></figure>
     <figure class="film-shot" data-n="2"><figcaption>Фортепиано</figcaption></figure>
     <figure class="film-shot" data-n="3"><figcaption>Живая музыка</figcaption></figure>
     <figure class="film-shot" data-n="4"><figcaption>Вокал</figcaption></figure>
+    <figure class="film-shot" data-n="8"><figcaption>Вместе</figcaption></figure>
     <figure class="film-shot" data-n="5"><figcaption>Сцена</figcaption></figure>
   </div>
   <div class="film-end" data-n="6"><div class="film-brand">

@@ -1491,6 +1491,15 @@
     /* ===== Номер участника розыгрыша: каждый посетитель получает свой случайный номер =====
        Номер выдаёт страница rozygrysh.html через Apps Script (не повторяется, один на браузер), записывается на лист «Номера розыгрыша». */
     function ticket() { try { return localStorage.getItem("arjai-ticket") || ""; } catch (e) { return ""; } }
+    /* номер, которого нет на листе «Номера розыгрыша» (старый розыгрыш или лист очистили), забываем:
+       человек снова видит кнопку «Участвовать в розыгрыше» */
+    if (ticket()) {
+      fetch(apiUrl("part=tickets")).then(function (r) { return r.json(); }).then(function (o) {
+        if (!o || !o.numbers || o.numbers.map(String).indexOf(ticket()) >= 0) return;
+        try { localStorage.removeItem("arjai-ticket"); } catch (e) { /* без памяти */ }
+        if (ui) { ui.sig = ""; render(); }
+      }).catch(function () { /* оставляем как есть */ });
+    }
     function raffleBox(d) {
       var box = el("div", "afisha-raffle");
       var tk = ticket();

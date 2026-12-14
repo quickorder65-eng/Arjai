@@ -1818,3 +1818,23 @@ dialog.rv-dlg { max-height: calc(100dvh - 24px); overflow: auto; overscroll-beha
 .rv-done { display: grid; gap: 12px; justify-items: start; padding: 4px 0; }
 .rv-done h2 { font-size: clamp(26px, 6vw, 34px); }
 .rv-done p { margin: 0 0 8px; color: var(--ink-2); }
+
+/* Несколько афиш: переключатель над окном и «+1» в карточке */
+.afisha-tabs { display: flex; gap: 8px; margin: 0 0 10px; overflow-x: auto; scrollbar-width: none; }
+.afisha-tabs::-webkit-scrollbar { display: none; }
+.afisha-tabs[hidden] { display: none; }
+.afisha-tab { flex: 1 1 0; min-width: 0; display: grid; gap: 2px; padding: 10px 16px; border: 2px solid rgba(255,255,255,.35); border-radius: 16px; background: rgba(255,255,255,.12); color: #fff; text-align: left; font: inherit; cursor: pointer; transition: background .2s, border-color .2s; }
+.afisha-tab b { font-size: 15px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.afisha-tab small { font-size: 13px; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.afisha-tab:hover { background: rgba(255,255,255,.22); }
+.afisha-tab.on { background: #fff; border-color: #fff; color: var(--ink); }
+.afisha-tab.on small { color: var(--red); opacity: 1; font-weight: 600; }
+dialog.afisha-dlg:has(.afisha-tabs:not([hidden])) .afisha-card { max-height: calc(100dvh - 100px); }
+.afisha-chip-more { flex: none; height: 32px; min-width: 40px; padding: 0 10px; border: 0; border-radius: 999px; background: var(--red); color: #fff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.afisha-chip-more[hidden] { display: none; }
+@media (max-width: 760px) {
+  .afisha-tabs { margin-bottom: 8px; gap: 6px; }
+  .afisha-tab { padding: 8px 12px; border-radius: 12px; }
+  .afisha-tab b { font-size: 14px; }
+  .afisha-tab small { font-size: 12px; }
+}

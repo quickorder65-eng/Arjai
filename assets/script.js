@@ -791,6 +791,7 @@
       var t = e.target.closest("[data-quiz]");
       if (!t) return;
       e.preventDefault();
+      if (!t.classList.contains("afisha-go")) QUIZ_NOTE.text = "";
       openQuiz(t.getAttribute("data-quiz") || null);
     });
 
@@ -1103,7 +1104,7 @@
       var input = box.querySelector("#qz-name");
       function compose(msg) {
         var name = input.value.trim();
-        return UI.hello + (name ? " " + UI.myName + name + "." : "") + (msg ? " " + msg : "") + "\n" + T.sent + "\n" + sum.join("\n");
+        return UI.hello + (name ? " " + UI.myName + name + "." : "") + (msg ? " " + msg : "") + (QUIZ_NOTE.text ? " " + QUIZ_NOTE.text : "") + "\n" + T.sent + "\n" + sum.join("\n");
       }
       function send(msg) { Stat.ev("Отправил заявку", state.route + " · " + (dirKey() || "learn")); lastLink = waLink(compose(msg)); window.open(lastLink, "_blank", "noopener"); state.thanks = true; render(); }
       box.querySelector(".qz-send").addEventListener("click", function () { send(ctaMsg); });
@@ -1172,14 +1173,22 @@
      ?afisha=1 в адресе показывает афишу, даже если в таблице стоит «нет». */
   /* Афишу отдаёт Apps Script. Сама таблица закрыта: её адреса в коде сайта нет. */
   var AFISHA_API = ARJAI_API;
+  /* Анкета, открытая из афиши, дописывает в сообщение WhatsApp, на какое событие человек хочет попасть */
+  var QUIZ_NOTE = { text: "" };
   (function afisha() {
     if (!AFISHA_API || !window.fetch) return;
     var preview = /[?&]afisha=1\b/.test(location.search);
     var T = LANG === "kk"
-      ? { tag: "Афиша", close: "Жабу", open: "Афишаны ашу", msg: "Сәлеметсіз бе! Келгім келеді: ", btn: "Барғым келеді", map: "Картадан ашу", qr: "Телефон камерасымен сканерлеңіз",
+      ? { tag: "Афиша", close: "Жабу", open: "Афишаны ашу", msg: "Сәлеметсіз бе! Келгім келеді: ", want: "Қатысқым келеді: ", btn: "Барғым келеді", map: "Картадан ашу", qr: "Телефон камерасымен сканерлеңіз",
+          more: function (n) { return "+" + n; }, moreLabel: "Тағы оқиғалар",
           rText: "Жаңа жылдық концерттегі ұтыс ойынына қатысушы нөміріңізді алыңыз", rGet: "Ұтысқа қатысу", rYours: "Сіздің қатысушы нөміріңіз", rKeep: "Скриншот жасап алыңыз да, нөмірді концертте көрсетіңіз", rChip: "Нөмір" }
-      : { tag: "Афиша", close: "Закрыть", open: "Открыть афишу", msg: "Здравствуйте! Хочу прийти: ", btn: "Хочу прийти", map: "Открыть на карте", qr: "Наведите камеру телефона",
+      : { tag: "Афиша", close: "Закрыть", open: "Открыть афишу", msg: "Здравствуйте! Хочу прийти: ", want: "Хочу участвовать: ", btn: "Хочу прийти", map: "Открыть на карте", qr: "Наведите камеру телефона",
+          more: function (n) { return "+" + n; }, moreLabel: "Ещё события",
           rText: "Получите свой номер участника в розыгрыше на новогоднем концерте", rGet: "Участвовать в розыгрыше", rYours: "Ваш номер участника", rKeep: "Сделайте скриншот и покажите номер на концерте", rChip: "Номер" };
+
+    /* Раздел сайта, где сейчас человек: на страницах ДоСи главным считается событие с «ДоСи» в колонке «Раздел сайта» */
+    var PAGE = (location.pathname.split("/").pop() || "index.html").replace(/\.html$/, "");
+    var SECTION = /^(dosi|repetitor|shkolam)$/.test(PAGE) ? "доси" : "студия";
 
     function parseDate(s) {
       var m = /Date\((\d+),(\d+),(\d+)/.exec(s);
@@ -1190,12 +1199,14 @@
       if (m) return new Date(+m[1], +m[2] - 1, +m[3]);
       return null;
     }
+    function isLink(s) { return /^https?:\/\//.test(s || ""); }
     function imgUrl(s) {
       if (!s) return "";
       /* ссылки на Диск и на Google Документ с картинкой — берём превью файла */
       var m = /\/d\/([\w-]{20,})/.exec(s) || /[?&]id=([\w-]{20,})/.exec(s);
       if (m) return "https://drive.google.com/thumbnail?id=" + m[1] + "&sz=w1600";
-      if (/^https?:\/\//.test(s)) return s;
+      if (isLink(s)) return s;
+      /* просто имя файла — картинка лежит на сайте в assets/img */
       return SCRIPT_URL ? new URL("img/" + s.replace(/^.*\//, ""), SCRIPT_URL).href : "assets/img/" + s;
     }
     function el(tag, cls, text) {
@@ -1205,28 +1216,33 @@
       return e;
     }
 
-    /* Афишу отдаёт Google Apps Script: сначала только текст (быстро), потом картинка из Документа или файла.
-       Скрипт читает их каждый раз заново, поэтому замена картинки в том же файле видна сразу.
-       Последняя афиша хранится в браузере, поэтому при повторном заходе окно появляется сразу, а свежие данные догружаются следом. */
-    var CACHE = "arjai-afisha-v2";
-    function apiUrl(part) { return AFISHA_API + (AFISHA_API.indexOf("?") < 0 ? "?" : "&") + "part=" + part + "&t=" + Date.now(); }
+    /* Афиши отдаёт Google Apps Script: каждая строка листа «Афиша» — отдельное событие (?part=list).
+       Картинки догружаются следом (?part=imgrow&row=N). Последние афиши хранятся в браузере,
+       поэтому при повторном заходе всё появляется сразу, а свежие данные приходят следом. */
+    var CACHE = "arjai-afisha-v3";
+    function apiUrl(q) { return AFISHA_API + (AFISHA_API.indexOf("?") < 0 ? "?" : "&") + q + "&t=" + Date.now(); }
     function lower(o) {
       var low = {};
       Object.keys(o || {}).forEach(function (k) { low[k.trim().toLowerCase()] = o[k] == null ? "" : String(o[k]).trim(); });
       return low;
     }
-    function viaScript() {
-      return fetch(apiUrl("data")).then(function (r) { return r.json(); }).then(function (o) {
-        if (!o || o.error) throw new Error("afisha api");
-        return { f: lower(o), api: true, image: o.__image || "", qr: o.__qr || "" };
+    function load() {
+      return fetch(apiUrl("part=list")).then(function (r) { return r.json(); }).then(function (o) {
+        if (o && o.items) return o.items.map(function (it) { return { f: lower(it), row: it.__row }; });
+        /* старая версия скрипта отдаёт только одну строку */
+        return fetch(apiUrl("part=data")).then(function (r) { return r.json(); }).then(function (one) {
+          if (!one || one.error) throw new Error("afisha api");
+          return [{ f: lower(one), row: 2, single: true }];
+        });
       });
     }
     function readCache() { try { return JSON.parse(localStorage.getItem(CACHE) || "null"); } catch (e) { return null; } }
-    function writeCache(st) {
-      try { localStorage.setItem(CACHE, JSON.stringify(st)); }
-      catch (e) { try { localStorage.setItem(CACHE, JSON.stringify({ f: st.f, api: st.api })); } catch (e2) { /* без памяти */ } }
+    function writeCache(list) {
+      try { localStorage.setItem(CACHE, JSON.stringify(list)); }
+      catch (e) { try { localStorage.setItem(CACHE, JSON.stringify(list.map(function (s) { return { f: s.f, row: s.row }; }))); } catch (e2) { /* без памяти */ } }
     }
     function links(f) { return { img: f["картинка (ссылка)"] || "", qr: f["qr-код (ссылка на картинку)"] || f["qr-код"] || "" }; }
+    function key(st) { return (st.f["заголовок"] || "") + "|" + (st.f["дата и время"] || ""); }
 
     function toView(st) {
       var f = st.f || {};
@@ -1238,110 +1254,172 @@
       var kk = LANG === "kk";
       var L = links(f);
       var d = {
+        key: key(st),
         title: (kk && get("Заголовок (каз)")) || get("Заголовок"),
         when: get("Дата и время"),
         place: get("Место"),
         address: get("Адрес"),
-        qr: st.qr || (st.api ? "" : imgUrl(L.qr)),
+        qr: st.qr || (isLink(L.qr) ? "" : imgUrl(L.qr)),
         qrText: (kk && get("Подпись к QR (каз)")) || get("Подпись к QR"),
         text: (kk && get("Описание (каз)")) || get("Описание"),
-        img: st.image || (st.api ? "" : imgUrl(L.img)),
-        imgWait: st.api && !!L.img && !st.image,
+        /* картинка по ссылке приходит из скрипта, имя файла с сайта берём сразу */
+        img: st.image || (isLink(L.img) ? "" : imgUrl(L.img)),
+        imgWait: isLink(L.img) && !st.image,
         btn: (kk && get("Текст кнопки (каз)")) || get("Текст кнопки") || T.btn,
         href: get("Ссылка кнопки"),
-        /* кнопка розыгрыша есть всегда, пока в колонке «Розыгрыш (да/нет)» не написано «нет» */
+        section: /доси|dosi/i.test(get("Раздел сайта")) ? "доси" : "студия",
+        until: until ? until.getTime() : Infinity,
+        /* кнопка розыгрыша есть, пока в колонке «Розыгрыш (да/нет)» не написано «нет» */
         raffle: !/^(нет|жоқ|no|0|false)$/i.test(get("Розыгрыш (да/нет)")),
         raffleText: (kk && get("Текст про розыгрыш (каз)")) || (!kk && get("Текст про розыгрыш")) || T.rText
       };
       if (!d.title) return null;
+      /* ссылка вида #quiz-teacher открывает анкету прямо поверх страницы */
+      d.quiz = /^#quiz/.test(d.href) ? (d.href.split("-")[1] || "") : null;
       if (!d.href) d.href = waLink(T.msg + d.title + (d.when ? ", " + d.when : ""));
       return d;
     }
 
-    var view = null;
-    var state = readCache();
-    if (state && state.f) view = show(toView(state), null);
-
-    viaScript().then(function (fresh) {
-      if (!fresh) { view = show(null, view); return; }
-      var L = links(fresh.f), oldL = state ? links(state.f || {}) : {};
-      /* картинка та же ссылка — пока берём сохранённую, свежую догрузим следом */
-      if (fresh.api && !fresh.image && state && state.image && L.img === oldL.img) fresh.image = state.image;
-      if (fresh.api && !fresh.qr && state && state.qr && L.qr === oldL.qr) fresh.qr = state.qr;
-      state = fresh;
-      view = show(toView(state), view);
-      writeCache(state);
-      if (fresh.api && (L.img || L.qr)) {
-        fetch(apiUrl("img")).then(function (r) { return r.json(); }).then(function (o) {
-          if (!o || o.error) return;
-          state.image = L.img ? (o.__image || "") : "";
-          state.qr = L.qr ? (o.__qr || "") : "";
-          view = show(toView(state), view);
-          writeCache(state);
-        }).catch(function () { /* без картинки */ });
-      }
-    }).catch(function () { /* нет таблицы или нет сети — показываем сохранённую афишу, если была */ });
-
-    /* Показать или обновить афишу. Окно и карточка создаются один раз, при новых данных меняется только содержимое. */
-    function show(d, v) {
-      if (!d) { if (v) { if (v.dlg.open) v.dlg.close(); v.dlg.remove(); v.chip.remove(); } return null; }
-      var sig = JSON.stringify(d);
-      if (v && v.sig === sig) return v;
-      if (!v) v = create();
-      v.sig = sig;
-      fill(v, d);
-      return v;
+    /* Сколько раз человеку уже показывали окно с каждым событием — чтобы в следующий заход открылось другое */
+    var SEEN = "arjai-afisha-seen";
+    function seen() { try { return JSON.parse(localStorage.getItem(SEEN) || "{}") || {}; } catch (e) { return {}; } }
+    function markSeen(k) { try { var s = seen(); s[k] = (s[k] || 0) + 1; localStorage.setItem(SEEN, JSON.stringify(s)); } catch (e) { /* без памяти */ } }
+    /* Главное событие: сначала подходящее разделу сайта, потом то, что человек видел реже, потом ближайшее по дате */
+    function order(views) {
+      var s = seen();
+      return views.slice().sort(function (a, b) {
+        return ((b.section === SECTION) - (a.section === SECTION)) || ((s[a.key] || 0) - (s[b.key] || 0)) || (a.until - b.until);
+      });
     }
+
+    /* Окно открывается само только один раз за заход на сайт, и только с одним событием.
+       Остальные события — в карточке в углу и переключателем внутри окна. */
+    var POPPED = "arjai-afisha-popped";
+    function popped() { try { return sessionStorage.getItem(POPPED) === "1"; } catch (e) { return false; } }
+    function setPopped() { try { sessionStorage.setItem(POPPED, "1"); } catch (e) { /* без памяти */ } }
+
+    var ui = null, views = [], cur = 0, list = readCache() || [];
+    function refresh() {
+      var fresh = list.map(toView).filter(Boolean);
+      if (!fresh.length) { if (ui) { if (ui.dlg.open) ui.dlg.close(); ui.dlg.remove(); ui.chip.remove(); ui = null; } views = []; return; }
+      var curKey = views[cur] && views[cur].key;
+      var sig = JSON.stringify(fresh);
+      if (ui && ui.sig === sig) return;
+      views = ui ? fresh : order(fresh);
+      if (ui) {
+        /* при обновлении оставляем на экране то же событие и тот же порядок */
+        var prev = ui.keys || [];
+        views.sort(function (a, b) { var ia = prev.indexOf(a.key), ib = prev.indexOf(b.key); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
+      }
+      cur = Math.max(0, views.map(function (v) { return v.key; }).indexOf(curKey));
+      if (!ui) ui = create();
+      ui.sig = sig;
+      ui.keys = views.map(function (v) { return v.key; });
+      render();
+    }
+    if (list.length) refresh();
+
+    load().then(function (fresh) {
+      fresh.forEach(function (st) {
+        var old = list.filter(function (o) { return key(o) === key(st); })[0];
+        var L = links(st.f), oL = old ? links(old.f) : {};
+        /* та же ссылка на картинку — пока берём сохранённую, свежую догрузим следом */
+        if (old && old.image && L.img === oL.img) st.image = old.image;
+        if (old && old.qr && L.qr === oL.qr) st.qr = old.qr;
+      });
+      list = fresh;
+      refresh();
+      writeCache(list);
+      list.forEach(function (st) {
+        var L = links(st.f);
+        if (!isLink(L.img) && !isLink(L.qr)) return;
+        if (!toView(st)) return;
+        fetch(apiUrl(st.single ? "part=img" : "part=imgrow&row=" + st.row)).then(function (r) { return r.json(); }).then(function (o) {
+          if (!o || o.error) return;
+          st.image = isLink(L.img) ? (o.__image || "") : "";
+          st.qr = isLink(L.qr) ? (o.__qr || "") : "";
+          refresh();
+          writeCache(list);
+        }).catch(function () { /* без картинки */ });
+      });
+    }).catch(function () { /* нет таблицы или нет сети — показываем сохранённые афиши, если были */ });
 
     function create() {
       var v = {};
       var dlg = v.dlg = el("dialog", "afisha-dlg");
       dlg.tabIndex = -1;
+      v.tabs = el("div", "afisha-tabs");
       v.card = el("div", "afisha-card");
       var x = el("button", "afisha-x", "×");
       x.type = "button"; x.setAttribute("aria-label", T.close);
+      dlg.appendChild(v.tabs);
       dlg.appendChild(v.card);
-      dlg.appendChild(x);
+      v.card.appendChild(x);
+      v.x = x;
       document.body.appendChild(dlg);
 
       var chip = v.chip = el("div", "afisha-chip");
       v.chipBtn = el("button", "afisha-chip-open");
       v.chipBtn.type = "button"; v.chipBtn.setAttribute("aria-label", T.open);
+      v.chipMore = el("button", "afisha-chip-more");
+      v.chipMore.type = "button"; v.chipMore.setAttribute("aria-label", T.moreLabel);
       var chipX = el("button", "afisha-chip-x", "×");
       chipX.type = "button"; chipX.setAttribute("aria-label", T.close);
-      chip.appendChild(v.chipBtn); chip.appendChild(chipX);
+      chip.appendChild(v.chipBtn); chip.appendChild(v.chipMore); chip.appendChild(chipX);
       document.body.appendChild(chip);
 
-      function openDlg() {
+      v.open = function () {
         chip.classList.remove("in");
-        if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
+        if (typeof dlg.showModal === "function") { if (!dlg.open) dlg.showModal(); } else dlg.setAttribute("open", "");
         try { dlg.focus({ preventScroll: true }); } catch (e) { /* старые браузеры */ }
-      }
-      function closeDlg() {
+        if (views[cur]) markSeen(views[cur].key);
+      };
+      v.close = function (keepChip) {
         if (dlg.open) { if (dlg.close) dlg.close(); else dlg.removeAttribute("open"); }
-        chip.classList.add("in");
-      }
-      x.addEventListener("click", closeDlg);
-      dlg.addEventListener("cancel", function (e) { e.preventDefault(); closeDlg(); });
-      dlg.addEventListener("click", function (e) { if (e.target === dlg) closeDlg(); });
-      v.chipBtn.addEventListener("click", openDlg);
+        if (!keepChip) chip.classList.add("in");
+      };
+      x.addEventListener("click", function () { v.close(); });
+      dlg.addEventListener("cancel", function (e) { e.preventDefault(); v.close(); });
+      dlg.addEventListener("click", function (e) { if (e.target === dlg) v.close(); });
+      v.chipBtn.addEventListener("click", function () { v.open(); });
+      v.chipMore.addEventListener("click", function () { cur = (cur + 1) % views.length; render(); v.open(); });
       chipX.addEventListener("click", function () { chip.classList.remove("in"); });
 
-      /* окно всплывает при каждом открытии страницы; ждём только заставку, выбор языка и анкету */
+      /* ждём заставку, выбор языка и анкету; если окно уже было в этот заход — только карточка в углу */
       var tries = 0;
       (function wait() {
-        if (!v.dlg.isConnected) return;
+        if (!dlg.isConnected) return;
         var busy = document.getElementById("splash") || document.querySelector("dialog[open]:not(.afisha-dlg)") || /^#quiz/.test(location.hash);
         if (busy && tries++ < 240) { setTimeout(wait, 250); return; }
-        if (busy) { chip.classList.add("in"); return; }
-        setTimeout(openDlg, 150);
+        if (busy || (popped() && !preview)) { chip.classList.add("in"); return; }
+        setPopped();
+        setTimeout(v.open, 150);
       })();
       return v;
     }
 
+    function render() {
+      if (!ui || !views.length) return;
+      if (cur >= views.length) cur = 0;
+      var d = views[cur];
+      /* переключатель событий — только когда их больше одного */
+      ui.tabs.textContent = "";
+      ui.tabs.hidden = views.length < 2;
+      views.forEach(function (w, i) {
+        var b = el("button", "afisha-tab" + (i === cur ? " on" : ""));
+        b.type = "button";
+        b.appendChild(el("b", "", w.title));
+        if (w.when) b.appendChild(el("small", "", w.when));
+        b.addEventListener("click", function () { if (i === cur) return; cur = i; render(); markSeen(w.key); });
+        ui.tabs.appendChild(b);
+      });
+      fill(ui, d);
+      chipFill(ui, d);
+    }
+
     function fill(v, d) {
       var card = v.card;
-      card.textContent = "";
+      Array.prototype.slice.call(card.children).forEach(function (c) { if (c !== v.x) c.remove(); });
       card.className = "afisha-card" + (d.img || d.imgWait ? "" : " no-img");
       v.dlg.setAttribute("aria-label", d.title);
       if (d.img || d.imgWait) {
@@ -1351,7 +1429,7 @@
           im.onerror = function () { fig.remove(); card.classList.add("no-img"); };
           fig.appendChild(im);
         }
-        card.appendChild(fig);
+        card.insertBefore(fig, v.x);
       }
       var body = el("div", "afisha-body");
       body.appendChild(el("span", "afisha-tag", T.tag));
@@ -1378,15 +1456,23 @@
         q.appendChild(el("span", "", d.qrText || T.qr));
         body.appendChild(q);
       }
-      if (d.raffle) body.appendChild(raffleBox(v, d));
-      var go = el("a", "btn btn-red afisha-go", d.btn);
-      go.href = d.href;
-      if (/^https?:/.test(d.href)) { go.target = "_blank"; go.rel = "noopener"; }
-      go.addEventListener("click", function () { Stat.ev("Нажал афишу", d.title); });
+      if (d.raffle) body.appendChild(raffleBox(d));
+      var go;
+      if (d.quiz !== null) {
+        go = el("button", "btn btn-red afisha-go", d.btn);
+        go.type = "button";
+        go.setAttribute("data-quiz", d.quiz);
+      } else {
+        go = el("a", "btn btn-red afisha-go", d.btn);
+        go.href = d.href;
+        if (/^https?:/.test(d.href)) { go.target = "_blank"; go.rel = "noopener"; }
+      }
+      go.addEventListener("click", function () {
+        Stat.ev("Нажал афишу", d.title);
+        if (d.quiz !== null) { QUIZ_NOTE.text = T.want + d.title + (d.when ? ", " + d.when : "") + "."; v.close(); }
+      });
       body.appendChild(go);
-      card.appendChild(body);
-
-      chipFill(v, d);
+      card.insertBefore(body, v.x);
     }
 
     function chipFill(v, d) {
@@ -1395,18 +1481,19 @@
       if (d.img) { var ci = el("img"); ci.src = d.img; ci.alt = ""; ci.onerror = function () { ci.remove(); }; cb.appendChild(ci); }
       var ct = el("span", "afisha-chip-text");
       ct.appendChild(el("b", "", d.title));
-      var tk = d.raffle && ticket(d);
+      var tk = d.raffle && ticket();
       if (d.when || tk) ct.appendChild(el("small", "", (d.when || "") + (tk ? (d.when ? " · " : "") + T.rChip + " " + tk : "")));
       cb.appendChild(ct);
+      v.chipMore.hidden = views.length < 2;
+      v.chipMore.textContent = T.more(views.length - 1);
     }
 
     /* ===== Номер участника розыгрыша: каждый посетитель получает свой случайный номер =====
        Номер выдаёт страница rozygrysh.html через Apps Script (не повторяется, один на браузер), записывается на лист «Номера розыгрыша». */
-    function ticketKey() { return "arjai-ticket"; }
-    function ticket(d) { try { return localStorage.getItem(ticketKey(d)) || ""; } catch (e) { return ""; } }
-    function raffleBox(v, d) {
+    function ticket() { try { return localStorage.getItem("arjai-ticket") || ""; } catch (e) { return ""; } }
+    function raffleBox(d) {
       var box = el("div", "afisha-raffle");
-      var tk = ticket(d);
+      var tk = ticket();
       if (tk) {
         box.classList.add("got");
         var info = el("div", "ar-info");

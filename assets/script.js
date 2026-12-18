@@ -128,6 +128,8 @@
     if (ref === location.host) ref = "";
     var utm = (/[?&]utm_source=([^&]+)/.exec(location.search) || [])[1] || "";
     if (/instagram/i.test(ref + utm)) ref = ref || "instagram";
+    /* ссылка с меткой ?utm_source=tiktok и т. п.: приложение не сообщило, откуда человек, берём из метки */
+    if (!ref && utm) { try { ref = decodeURIComponent(utm); } catch (e) { ref = utm; } }
     var dev = /Mobi|Android|iPhone/i.test(navigator.userAgent) ? "телефон" : (/iPad|Tablet/i.test(navigator.userAgent) ? "планшет" : "компьютер");
     var page = location.pathname.replace(/^.*\//, "") || "index.html";
     if (LANG === "kk") page = "kk/" + page;
@@ -148,6 +150,9 @@
     });
     window.addEventListener("pagehide", function () { if (since) { acc += Date.now() - since; since = 0; store("arjai-acc", String(acc)); } });
     setTimeout(function () { ev(first ? "Заход" : "Страница", first ? (isNew ? "новый посетитель" : "уже заходил раньше") : ""); }, 0);
+    /* Instagram и Facebook часто закрывают страницу, не сообщая об уходе. Поэтому время отмечаем
+       ещё и на 10-й, 30-й и 90-й секунде, иначе такие заходы выглядят как «0 секунд» */
+    [10, 30, 90].forEach(function (t) { setTimeout(function () { if (since) ev("Время"); }, t * 1000); });
     return { ev: ev, quizSecs: quizSecs, quizStart: function () { store("arjai-qt", String(Date.now())); } };
   })();
 
@@ -743,7 +748,8 @@
       var d = state.answers.dir ? state.answers.dir.k : state.preset;
       return ROUTES[state.route].steps.filter(function (k) {
         if (k === "dir" && state.preset) return false;
-        if (k === "style" && (d === "theory" || d === "conduct" || d === "choir")) return false;
+        /* вопрос про направление (эстрадное или академическое) убран: клиентам он непонятен, уточняем на диагностике */
+        if (k === "style") return false;
         if (k === "needAdult" && d === "conduct") return false;
         if (k === "program" && d && ["vocal", "piano", "help", "other"].indexOf(d) < 0) return false;
         return true;
@@ -976,7 +982,7 @@
       sync();
     }
 
-    var lastStat = "", lastDir = "";
+    var lastStat = "", lastDir = "", logged = {};
     /* направление для статистики: предмет из анкеты или раздел (ремонт, звукозапись, ДоСи) */
     var ROUTE_DIR = { workshop: "workshop", recording: "recording", staff: "dosi-teacher", teacher: "dosi-teacher", owner: "dosi-school", other: "other-q" };
     function dirKey() {
@@ -987,6 +993,13 @@
     function statStep() {
       var f = flow(), name, det, dk = dirKey();
       if (dk && dk !== lastDir) { lastDir = dk; Stat.ev("Выбрал направление", dk); }
+      /* ответы анкеты по-русски, чтобы в статистике было видно, что человек выбрал */
+      Object.keys(state.answers).forEach(function (k) {
+        var a = state.answers[k], line = (T.steps[k] ? T.steps[k][0] : k) + ": " + (a && a.t || "");
+        if (!a || logged[k] === line) return;
+        logged[k] = line;
+        Stat.ev("Ответ анкеты", line);
+      });
       if (state.thanks) return;
       if (state.step === 0) { name = "Шаг анкеты"; det = "выбор: " + (state.filter || "начало"); }
       else if (state.step <= f.length) { name = "Шаг анкеты"; det = state.route + " · " + f[state.step - 1] + " (" + qNum() + " из " + total() + ")"; }
@@ -1520,6 +1533,124 @@
       box.appendChild(btn);
       return box;
     }
+  })();
+
+  /* ===== Быстрая запись на бесплатную диагностику =====
+     Главная кнопка сайта. Два вопроса и имя, потом WhatsApp с готовым сообщением.
+     Подробная анкета остаётся для тех, кто хочет программу (кнопки data-quiz). */
+  (function quick() {
+    var Q = LANG === "kk" ? {
+      title: "Тегін диагностикаға жазылу", sub: "Екі сұрақ, сосын дайын хабарламамен WhatsApp ашылады. Бұл сізді ештеңеге міндеттемейді.",
+      who: "Кімге?", whoOpts: [["kid", "Балаға"], ["me", "Өзіме"], ["teacher", "Мен педагогпын, ДоСи қызықтырады"]],
+      what: "Не қызықтырады?", whatOpts: [["vocal", "Вокал"], ["piano", "Фортепиано"], ["guitar", "Гитара"], ["help", "Әлі білмеймін"]],
+      name: "Сізге қалай жүгінейік? (міндетті емес)", namePh: "Мысалы, Айгерім", go: "WhatsApp арқылы жазылу", need: "Кімге екенін таңдаңыз",
+      close: "Жабу", hello: "Сәлеметсіз бе! Тегін диагностикаға жазылғым келеді.", me: "Менің атым ", forKid: "Балаға.", forMe: "Өзіме.", dosi: "Педагогтерге арналған ДоСи жүйесі қызықтырады.", interest: "Қызықтырады: ",
+      done: "WhatsApp ашылды", doneSub: "Хабарлама дайын, тек «Жіберу» түймесін басыңыз. Біз жауап беріп, диагностика уақытын келісеміз.", again: "WhatsApp-ты қайта ашу"
+    } : {
+      title: "Запись на бесплатную диагностику", sub: "Два вопроса, и откроется WhatsApp с готовым сообщением. Это ни к чему не обязывает.",
+      who: "Для кого?", whoOpts: [["kid", "Для ребёнка"], ["me", "Для себя"], ["teacher", "Я педагог, интересует ДоСи"]],
+      what: "Что интересует?", whatOpts: [["vocal", "Вокал"], ["piano", "Фортепиано"], ["guitar", "Гитара"], ["help", "Пока не знаю"]],
+      name: "Как к вам обращаться? (можно не заполнять)", namePh: "Например, Айгерим", go: "Записаться через WhatsApp", need: "Выберите, для кого занятия",
+      close: "Закрыть", hello: "Здравствуйте! Хочу записаться на бесплатную диагностику.", me: "Меня зовут ", forKid: "Для ребёнка.", forMe: "Для себя.", dosi: "Интересует система ДоСи для педагогов.", interest: "Интересует: ",
+      done: "Открылся WhatsApp", doneSub: "Сообщение уже готово, осталось нажать «Отправить». Мы ответим и договоримся о времени диагностики.", again: "Открыть WhatsApp ещё раз"
+    };
+    var dlg = null, who = "", what = "", link = "";
+    function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+    function group(title, opts, get, set) {
+      var box = el("div", "qk-group");
+      box.appendChild(el("p", "qk-label", title));
+      var row = el("div", "qk-opts");
+      opts.forEach(function (o) {
+        var b = el("button", "qk-opt", o[1]);
+        b.type = "button";
+        b.setAttribute("aria-pressed", "false");
+        b.addEventListener("click", function () {
+          set(o[0], o[1]);
+          Array.prototype.forEach.call(row.children, function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+        });
+        row.appendChild(b);
+      });
+      box.appendChild(row);
+      return box;
+    }
+    function build() {
+      dlg = el("dialog", "qk-dlg");
+      dlg.setAttribute("aria-label", Q.title);
+      var card = el("div", "qk-card");
+      var x = el("button", "qk-x", "×"); x.type = "button"; x.setAttribute("aria-label", Q.close);
+      x.addEventListener("click", function () { dlg.close(); });
+      card.appendChild(x);
+      var form = el("div", "qk-form");
+      form.appendChild(el("h2", "", Q.title));
+      form.appendChild(el("p", "qk-sub", Q.sub));
+      var whatBox;
+      form.appendChild(group(Q.who, Q.whoOpts, null, function (k, t) {
+        who = k; err.textContent = "";
+        whatBox.hidden = k === "teacher";
+        Stat.ev("Ответ анкеты", Q.who + " " + t);
+      }));
+      whatBox = group(Q.what, Q.whatOpts, null, function (k, t) {
+        what = k; Stat.ev("Ответ анкеты", Q.what + " " + t);
+        Stat.ev("Выбрал направление", k);
+      });
+      form.appendChild(whatBox);
+      var nameBox = el("label", "qk-name");
+      nameBox.appendChild(el("span", "qk-label", Q.name));
+      var name = el("input"); name.type = "text"; name.autocomplete = "name"; name.placeholder = Q.namePh; name.maxLength = 60;
+      nameBox.appendChild(name);
+      form.appendChild(nameBox);
+      var err = el("p", "qk-err", "");
+      form.appendChild(err);
+      var go = el("button", "btn btn-red qk-go", Q.go); go.type = "button";
+      form.appendChild(go);
+      var done = el("div", "qk-done"); done.hidden = true;
+      done.appendChild(el("span", "qk-ok", "✓"));
+      done.appendChild(el("h2", "", Q.done));
+      done.appendChild(el("p", "qk-sub", Q.doneSub));
+      var again = el("a", "btn btn-red", Q.again); again.target = "_blank"; again.rel = "noopener";
+      done.appendChild(again);
+      go.addEventListener("click", function () {
+        if (!who) { err.textContent = Q.need; return; }
+        var n = name.value.trim();
+        var parts = [Q.hello];
+        if (n) parts.push(Q.me + n + ".");
+        if (who === "teacher") parts.push(Q.dosi);
+        else {
+          parts.push(who === "kid" ? Q.forKid : Q.forMe);
+          var w = Q.whatOpts.filter(function (o) { return o[0] === (what || "help"); })[0];
+          parts.push(Q.interest + w[1].toLowerCase() + ".");
+        }
+        if (QUIZ_NOTE.text) parts.push(QUIZ_NOTE.text);
+        link = waLink(parts.join(" "));
+        Stat.ev("Отправил заявку", "быстрая · " + (who === "teacher" ? "dosi-teacher" : (what || "help")));
+        window.open(link, "_blank", "noopener");
+        again.href = link;
+        form.hidden = true; done.hidden = false;
+      });
+      card.appendChild(form);
+      card.appendChild(done);
+      dlg.appendChild(card);
+      dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); });
+      dlg.addEventListener("close", function () { document.documentElement.style.overflow = ""; });
+      document.body.appendChild(dlg);
+      dlg._reset = function () { form.hidden = false; done.hidden = true; err.textContent = ""; };
+    }
+    function open() {
+      if (!dlg) build();
+      dlg._reset();
+      if (typeof dlg.showModal === "function") { if (!dlg.open) dlg.showModal(); } else dlg.setAttribute("open", "");
+      document.documentElement.style.overflow = "hidden";
+      Stat.ev("Открыл быструю запись", location.pathname.replace(/^.*\//, "") || "index.html");
+    }
+    document.addEventListener("click", function (e) {
+      var t = e.target.closest("[data-quick]");
+      if (!t) return;
+      e.preventDefault();
+      var opened = document.querySelector("dialog[open]");
+      if (opened && opened !== dlg && opened.close) opened.close();
+      open();
+    });
+    if (location.hash === "#zapis") open();
   })();
 
   /* ===== Отзывы учеников =====

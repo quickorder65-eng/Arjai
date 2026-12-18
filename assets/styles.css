@@ -1838,3 +1838,47 @@ dialog.afisha-dlg:has(.afisha-tabs:not([hidden])) .afisha-card { max-height: cal
   .afisha-tab b { font-size: 14px; }
   .afisha-tab small { font-size: 12px; }
 }
+
+/* Первый экран: боль клиента и одна главная кнопка */
+.hero-pains { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; max-width: 680px; }
+.hero-pains li { padding: 8px 14px; border-radius: 999px; background: var(--red-soft, #fdecee); color: var(--ink); font-size: 15px; font-weight: 600; line-height: 1.3; }
+.hero-pains li::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: var(--red); vertical-align: 2px; }
+.hero-lead { margin: 18px 0 0; max-width: 620px; font-size: 18px; line-height: 1.5; color: var(--ink-2); }
+.hero-main { margin-top: 22px; display: grid; justify-items: start; gap: 8px; }
+.hero-go { min-height: 62px; padding: 0 30px; font-size: 18px; box-shadow: 0 18px 40px -18px rgba(215,26,47,.6); }
+.hero-go svg { width: 20px; height: 20px; stroke: currentColor; }
+.hero-note { margin: 0; font-size: 15px; color: var(--ink-2); }
+.hero-more { margin: 16px 0 0; font-size: 15px; color: var(--ink-2); }
+.hero-more button, .hero-more a { padding: 0; border: 0; background: none; font: inherit; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.hero-more button:hover, .hero-more a:hover { color: var(--red); }
+@media (max-width: 760px) {
+  .hero-pains { margin-top: 14px; gap: 6px; }
+  .hero-pains li { font-size: 14px; padding: 6px 12px; }
+  .hero-lead { font-size: 16px; margin-top: 14px; }
+  .hero-main { justify-items: stretch; }
+  .hero-go { width: 100%; font-size: 17px; min-height: 58px; padding: 0 18px; }
+}
+
+/* Быстрая запись */
+dialog.qk-dlg { border: 0; padding: 0; background: transparent; width: calc(100% - 24px); max-width: 520px; max-height: calc(100dvh - 24px); }
+dialog.qk-dlg::backdrop { background: rgba(23, 18, 15, .6); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+.qk-card { position: relative; padding: 32px 28px 28px; border-radius: 24px; background: #fff; color: var(--ink); box-shadow: 0 40px 90px -30px rgba(0,0,0,.6); max-height: calc(100dvh - 24px); overflow-y: auto; }
+.qk-card h2 { margin: 0 40px 6px 0; font-size: 26px; line-height: 1.15; letter-spacing: -0.02em; }
+.qk-sub { margin: 0 0 18px; color: var(--ink-2); font-size: 16px; line-height: 1.45; }
+.qk-x { position: absolute; top: 12px; right: 12px; width: 42px; height: 42px; border: 0; border-radius: 50%; background: var(--soft); color: var(--ink); font-size: 26px; line-height: 1; cursor: pointer; }
+.qk-group { margin-bottom: 16px; }
+.qk-group[hidden] { display: none; }
+.qk-label { display: block; margin: 0 0 8px; font-size: 15px; font-weight: 700; }
+.qk-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.qk-opt { min-height: 46px; padding: 0 16px; border: 1.5px solid var(--line); border-radius: 999px; background: #fff; font: inherit; font-size: 16px; font-weight: 600; color: var(--ink); cursor: pointer; }
+.qk-opt[aria-pressed="true"] { background: var(--red); border-color: var(--red); color: #fff; }
+.qk-name { display: block; margin-bottom: 8px; }
+.qk-name input { width: 100%; min-height: 50px; padding: 0 16px; border: 1.5px solid var(--line); border-radius: 14px; font: inherit; font-size: 17px; }
+.qk-name input:focus { outline: none; border-color: var(--red); }
+.qk-err { min-height: 20px; margin: 0 0 6px; color: var(--red); font-size: 15px; font-weight: 600; }
+.qk-go { width: 100%; min-height: 58px; font-size: 18px; }
+.qk-done { text-align: center; }
+.qk-done[hidden], .qk-form[hidden] { display: none; }
+.qk-ok { display: inline-grid; place-items: center; width: 56px; height: 56px; margin-bottom: 10px; border-radius: 50%; background: #e6f4ea; color: #1d7a3a; font-size: 26px; font-weight: 700; }
+.qk-done h2 { margin-right: 0; }
+.qk-done .btn { width: 100%; }

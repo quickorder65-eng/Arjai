@@ -77,6 +77,27 @@ h2 { margin: 0 0 6px; font-size: 22px; line-height: 1.2; }
 .wait { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; padding: 16px 20px; border-radius: 18px; background: #fff7e0; border: 1px solid #f1dc9c; font-size: 17px; }
 .wait b { font-size: 20px; }
 .state { padding: 60px 10px; text-align: center; color: var(--ink-2); font-size: 18px; }
+.flt { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.flt button { min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font: inherit; font-size: 16px; font-weight: 600; color: var(--ink-2); cursor: pointer; }
+.flt button.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+.vis { display: grid; gap: 10px; }
+.v { padding: 14px 16px; border-radius: 16px; background: var(--soft); }
+.v.hot { background: var(--green-soft); }
+.v .top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 16px; }
+.v .top b { font-size: 17px; }
+.tag { display: inline-block; padding: 3px 10px; border-radius: 999px; background: #fff; font-size: 14px; font-weight: 600; color: var(--ink-2); }
+.tag.new { background: var(--red); color: #fff; }
+.tag.ok { background: var(--green); color: #fff; }
+.v ul { margin: 8px 0 0; padding: 0 0 0 20px; font-size: 16px; color: var(--ink); }
+.v li { margin: 3px 0; }
+.v li.stop { color: var(--red); font-weight: 600; }
+.v li.win { color: var(--green); font-weight: 700; }
+.v .quiet { margin: 6px 0 0; font-size: 15px; color: var(--ink-2); }
+.more { margin-top: 12px; min-height: 48px; width: 100%; border: 1px solid var(--line); border-radius: 14px; background: #fff; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
+details.fold { margin-top: 14px; padding: 18px 20px; border-radius: 22px; background: #fff; border: 1px solid var(--line); }
+details.fold summary { cursor: pointer; font-size: 19px; font-weight: 700; }
+details.fold .two { margin-top: 14px; }
+details.fold .two > div h3 { margin: 0 0 4px; font-size: 18px; }
 @media (max-width: 760px) {
   .cards { grid-template-columns: 1fr; }
   .card { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 16px; padding: 16px 18px; }
@@ -118,7 +139,7 @@ h2 { margin: 0 0 6px; font-size: 22px; line-height: 1.2; }
 (function () {
   "use strict";
   var API = "https://script.google.com/macros/s/AKfycbwB8ZJdHIuNXk5qFYsZPO2UkxU3fRlS_X5HpyecrMJOBE-Q_1Z-NJXejnzO7mcsIgo-/exec";
-  var data = null, period = "week";
+  var data = null, visits = null, period = "week", vf = "all", vshow = 30;
   /* ключ доступа: приходит в ссылке ?k=… (ссылка есть в таблице на листе «Сводка») и запоминается на этом телефоне */
   var KEY = (/[?&]k=([\w-]+)/.exec(location.search) || [])[1] || "";
   try { if (KEY) localStorage.setItem("arjai-stats-key", KEY); else KEY = localStorage.getItem("arjai-stats-key") || ""; } catch (e) { /* без памяти */ }
@@ -134,6 +155,118 @@ h2 { margin: 0 0 6px; font-size: 22px; line-height: 1.2; }
     return '<ul class="list">' + rows.map(function (r) { return "<li><span>" + esc(r[0]) + "</span><b>" + r[1] + " " + (unit ? word(r[1], unit[0], unit[1], unit[2]) : "") + "</b></li>"; }).join("") + "</ul>";
   }
 
+
+  /* ===== Перевод технических записей на понятный язык ===== */
+  var PAGES = { "index": "Главная", "zanyatiya": "Занятия", "dosi": "ДоСи", "repetitor": "Курс для репетиторов", "shkolam": "Для музыкальных центров", "masterskaya": "Мастерская", "zvukozapis": "Звукозапись", "foto": "Фото", "rozygrysh": "Розыгрыш" };
+  var ROUTES = { learn: "Хочу учиться", kids: "Занятия для ребёнка", adult: "Учиться самому (взрослый)", stage: "Подготовка к выступлению", workshop: "Ремонт инструмента", recording: "Звукозапись", staff: "Педагог музыкального центра", teacher: "Репетитор", owner: "Руководитель центра", other: "Другое", dosi: "ДоСи", arjai: "Занятия ArJai", "общая": "с главной кнопки", "начало": "первый экран анкеты", quick: "Быстрая запись" };
+  var STEPS = { dir: "Предмет", style: "Направление", level: "Уровень", needAdult: "Что важно", needKid: "Что важно", format: "Формат занятий", program: "Программа", ageKid: "Возраст ребёнка", age: "Возраст", event: "К чему готовимся", exp2: "Опыт работы", spec: "Что преподаёт", studentsN: "Сколько учеников", painsDosi: "Сложности", dosiUse: "Как хочет применять ДоСи", nextStep: "Следующий шаг", size: "Размер центра", instrument: "Инструмент", repair: "Что сделать", recWhat: "Что записать", recStudent: "Ученик студии или нет", otherOnly: "Свой вопрос" };
+  var DIRS = { vocal: "Вокал", piano: "Фортепиано", guitar: "Гитара", theory: "Теория музыки", conduct: "Дирижирование", choir: "Хор", help: "Помочь выбрать", other: "Другое", workshop: "Мастерская", recording: "Звукозапись", "dosi-teacher": "ДоСи для педагогов", "dosi-school": "ДоСи для центров", "other-q": "Другой вопрос" };
+  var WA = { lesson: "запись на занятие", diagnostic: "диагностика", dosi: "ДоСи", repetitor: "курс для репетиторов", school: "для центров", question: "вопрос", review: "отзыв", workshop: "мастерская", studio: "звукозапись" };
+  function pageName(p) { var kk = /^kk\//.test(p); var n = PAGES[String(p).replace(/^kk\//, "").replace(/\.html$/, "")] || p; return n + (kk ? " (каз.)" : ""); }
+  function srcName(s) {
+    if (!s || s === "прямой заход") return "по прямой ссылке";
+    if (/instagram/i.test(s)) return "из Instagram";
+    if (/facebook/i.test(s)) return "из Facebook";
+    if (/telegram|t\.me/i.test(s)) return "из Telegram";
+    if (/youtube/i.test(s)) return "из YouTube";
+    if (/google/i.test(s)) return "из поиска Google";
+    if (/yandex/i.test(s)) return "из Яндекса";
+    if (/whatsapp|wa\.me/i.test(s)) return "из WhatsApp";
+    if (/tiktok/i.test(s)) return "из TikTok";
+    if (/2gis/i.test(s)) return "из 2ГИС";
+    return "с сайта " + s;
+  }
+  function dur(sec) {
+    if (!sec) return "меньше 10 секунд";
+    if (sec < 60) return sec + " сек";
+    var m = Math.floor(sec / 60), r = sec % 60;
+    return m + " мин" + (r ? " " + r + " сек" : "");
+  }
+  var MON = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
+  function when(t) { var m = /^(\d{4})-(\d\d)-(\d\d) (\d\d:\d\d)/.exec(t); return m ? (+m[3]) + " " + MON[+m[2] - 1] + ", " + m[4] : t; }
+  function stepText(det) {
+    /* «adult · format (5 из 5)» → «Формат занятий (5 из 5)»; «выбор: learn» → «первый экран» */
+    var m = /^(\w+) · (\w+) \((\d+) из (\d+)\)/.exec(det);
+    if (m) return { route: m[1], text: "«" + (STEPS[m[2]] || m[2]) + "», вопрос " + m[3] + " из " + m[4] };
+    return null;
+  }
+  /* Визит → понятные строки */
+  function story(v) {
+    var out = [], pages = [], answers = [], lastStep = null, route = "", reached = false, sent = false, wa = [], afisha = false, raffle = false, review = false, quiz = false, quick = false;
+    v.ev.forEach(function (e) {
+      var n = e[1], d = e[2], pg = e[3];
+      var pn = pageName(pg);
+      if (pages.indexOf(pn) < 0) pages.push(pn);
+      if (n === "Открыл анкету") { quiz = true; if (!route) route = d; }
+      else if (n === "Открыл быструю запись") { quick = true; }
+      else if (n === "Шаг анкеты") { var st = stepText(d); if (st) { lastStep = st.text; route = st.route; } }
+      else if (n === "Ответ анкеты") { answers.push(d); }
+      else if (n === "Дошёл до результата") { reached = true; route = d || route; }
+      else if (n === "Отправил заявку") { sent = true; }
+      else if (n === "Нажал WhatsApp") { wa.push(WA[d] || d); }
+      else if (n === "Нажал афишу") { afisha = d; }
+      else if (n === "Открыл розыгрыш") { raffle = true; }
+      else if (n === "Оставил отзыв") { review = true; }
+    });
+    if (pages.length > 1 || (pages[0] && pages[0] !== "Главная")) out.push(["", "Смотрел: " + pages.join(", ")]);
+    if (afisha) out.push(["", "Нажал кнопку в афише: " + afisha]);
+    if (raffle) out.push(["", "Открыл розыгрыш"]);
+    if (review) out.push(["", "Оставил отзыв"]);
+    if (quick) out.push(["", "Открыл быструю запись на диагностику"]);
+    if (quiz || lastStep || reached) out.push(["", "Анкета: " + (ROUTES[route] || route || "открыл")]);
+    if (answers.length) out.push(["", "Ответил: " + answers.join("; ")]);
+    if (sent) out.push(["win", "✓ Отправил заявку в WhatsApp"]);
+    else if (reached) out.push(["stop", "Дошёл до конца анкеты, но не нажал «Отправить в WhatsApp»"]);
+    else if (lastStep) out.push(["stop", "Бросил анкету на " + lastStep]);
+    else if (quiz || quick) out.push(["stop", "Открыл и сразу закрыл"]);
+    if (wa.length) out.push(["win", "✓ Нажал кнопку WhatsApp на сайте (" + wa.join(", ") + ")"]);
+    return { lines: out, win: sent || wa.length > 0, quiz: quiz || quick || !!lastStep || reached };
+  }
+  function inPeriod(v) {
+    var days = { today: 0, week: 7, month: 30, all: 9999 }[period];
+    var d = new Date(v.t.replace(" ", "T"));
+    if (period === "today") { var n = new Date(); return d.toDateString() === n.toDateString(); }
+    return Date.now() - d.getTime() < days * 864e5;
+  }
+  function visitsHtml() {
+    if (!visits) return "";
+    var all = visits.filter(inPeriod);
+    var count = {}; visits.slice().reverse().forEach(function (v) { count[v.who] = (count[v.who] || 0) + 1; v.nth = count[v.who]; });
+    var rows = all.map(function (v) { return { v: v, s: story(v) }; });
+    var shown = rows.filter(function (r) { return vf === "all" || (vf === "new" && r.v.isNew) || (vf === "quiz" && r.s.quiz) || (vf === "win" && r.s.win) || (vf === "stay" && r.v.secs >= 30); });
+    var h = '<section id="visits"><h2>Кто заходил</h2><p class="say">Каждый заход отдельно. Имён и телефонов сайт не знает, он видит только устройство и что человек делал. Контакт появляется, когда человек сам пишет в WhatsApp.</p>';
+    h += '<div class="flt">' + [["all", "Все"], ["new", "Только новые"], ["stay", "Пробыли дольше 30 сек"], ["quiz", "Открывали анкету"], ["win", "Нажали WhatsApp"]].map(function (b) {
+      return '<button type="button" data-vf="' + b[0] + '"' + (vf === b[0] ? ' class="on"' : "") + ">" + b[1] + "</button>";
+    }).join("") + "</div>";
+    if (!shown.length) h += '<p class="empty">Таких заходов ' + NAMES[period] + " нет.</p>";
+    h += '<div class="vis">' + shown.slice(0, vshow).map(function (r) {
+      var v = r.v;
+      var tags = (v.isNew ? '<span class="tag new">Новый посетитель</span>' : '<span class="tag">Уже заходил' + (v.nth > 1 ? ", " + v.nth + "-й раз" : "") + "</span>") + (r.s.win ? ' <span class="tag ok">WhatsApp</span>' : "");
+      return '<div class="v' + (r.s.win ? " hot" : "") + '"><div class="top"><b>' + esc(when(v.t)) + "</b>" + tags + "</div>" +
+        '<p class="quiet">' + esc(v.dev || "устройство неизвестно") + " · " + esc(srcName(v.src)) + (v.utm ? " (метка " + esc(v.utm) + ")" : "") + " · на сайте " + dur(v.secs) + (v.lang === "kk" ? " · казахская версия" : "") + "</p>" +
+        (r.s.lines.length ? "<ul>" + r.s.lines.map(function (l) { return '<li class="' + l[0] + '">' + esc(l[1]) + "</li>"; }).join("") + "</ul>" : '<p class="quiet">Посмотрел главную страницу и ушёл.</p>') + "</div>";
+    }).join("") + "</div>";
+    if (shown.length > vshow) h += '<button type="button" class="more" id="vmore">Показать ещё (' + (shown.length - vshow) + ")</button>";
+    return h + "</section>";
+  }
+  /* Воронка по визитам: показывает и анкету, и прямые нажатия WhatsApp */
+  function funnelHtml() {
+    var all = visits.filter(inPeriod), st = all.map(story);
+    var n = all.length;
+    var stay = all.filter(function (v) { return v.secs >= 30; }).length;
+    var quiz = st.filter(function (s) { return s.quiz; }).length;
+    var reach = all.filter(function (v) { return v.ev.some(function (e) { return e[1] === "Дошёл до результата"; }); }).length;
+    var win = st.filter(function (s) { return s.win; }).length;
+    var fast = all.filter(function (v) { return v.secs > 0 && v.secs < 10; }).length + all.filter(function (v) { return !v.secs && v.ev.length <= 1; }).length;
+    var steps = [["Зашли на сайт", n], ["Пробыли дольше 30 секунд", stay], ["Открыли анкету или запись", quiz], ["Дошли до конца анкеты", reach], ["Написали в WhatsApp через сайт", win]];
+    var max = Math.max(n, 1);
+    var h = "<section><h2>Как люди доходят до заявки</h2>";
+    h += '<p class="say">' + (n ? "Из <b>" + n + "</b> " + word(n, "захода", "заходов", "заходов") + " <b>" + fast + "</b> " + word(fast, "закончился", "закончились", "закончились") + " в первые секунды. Анкету или запись открыли <b>" + quiz + "</b>, написали в WhatsApp <b>" + win + "</b>." : "Пока никто не заходил " + NAMES[period] + ".") + "</p>";
+    h += '<div class="funnel">' + steps.map(function (s, i) {
+      return '<div class="step' + (i === steps.length - 1 ? " last" : "") + '"><div class="row"><span>' + s[0] + (i ? ' <span class="pct">· ' + pct(s[1], n) + "%</span>" : "") + "</span><b>" + s[1] + '</b></div><div class="bar"><i style="width:' + (s[1] / max * 100) + '%"></i></div></div>';
+    }).join("") + "</div></section>";
+    return h;
+  }
   function render() {
     var p = data.periods[period];
     var html = "";
@@ -144,6 +277,7 @@ h2 { margin: 0 0 6px; font-size: 22px; line-height: 1.2; }
       '<div class="card good"><span class="big">' + p.sent + '</span><span class="lbl">' + word(p.sent, "заявка", "заявки", "заявок") + '</span><span class="sub">отправили в WhatsApp через сайт</span></div>' +
       "</div>";
 
+    if (visits) { html += funnelHtml(); } else {
     var steps = [["Зашли на сайт", p.visits], ["Открыли анкету", p.quiz], ["Дошли до результата анкеты", p.result], ["Отправили заявку", p.sent]];
     var max = Math.max(p.visits, 1);
     html += "<section><h2>Как люди доходят до заявки</h2>";
@@ -153,6 +287,8 @@ h2 { margin: 0 0 6px; font-size: 22px; line-height: 1.2; }
     }).join("") + "</div>";
     if (p.sent) html += '<div class="small" style="margin-top:18px"><div class="mini"><b>' + num(p.sendMin) + ' мин</b><span>в среднем заполняют анкету до отправки</span></div><div class="mini"><b>' + num(p.siteBeforeSendMin) + ' мин</b><span>в среднем были на сайте до заявки</span></div></div>';
     html += "</section>";
+    }
+    html += visitsHtml();
 
     var dirs = p.dirs || [], dmx = Math.max.apply(null, dirs.map(function (d) { return d[1]; }).concat([1]));
     html += "<section><h2>Что выбирают</h2><p class=\"say\">Сколько человек выбрали направление в анкете или в форме записи. <b>Зелёным</b> — сколько из них отправили заявку.</p>" +
@@ -160,18 +296,31 @@ h2 { margin: 0 0 6px; font-size: 22px; line-height: 1.2; }
         return '<div class="dir"><div class="row"><span>' + esc(d[0]) + "</span><span><b>" + d[1] + "</b> <small>" + word(d[1], "человек", "человека", "человек") + (d[2] ? " · заявок: " + d[2] : "") + '</small></span></div><div class="bar"><i style="width:' + (d[1] / dmx * 100) + '%"></i><em style="width:' + (d[2] / dmx * 100) + '%"></em></div></div>';
       }).join("") + "</div>" : '<p class="empty">Пока никто не выбирал ' + NAMES[period] + ".</p>") + "</section>";
 
-    html += "<section><h2>Где бросают анкету</h2><p class=\"say\">Люди открыли анкету, но заявку не отправили. Здесь видно, на каком месте они остановились.</p>" + list(p.drop, ["человек", "человека", "человек"]) + "</section>";
+    var drop = p.drop || [];
+    if (visits) {
+      /* по заходам и по-русски: на каком вопросе остановились */
+      var dm = {};
+      visits.filter(inPeriod).forEach(function (v) {
+        var last = null, end = false;
+        v.ev.forEach(function (e) { if (e[1] === "Шаг анкеты") { var st = stepText(e[2]); if (st) last = st.text; } if (e[1] === "Дошёл до результата" || e[1] === "Отправил заявку") end = true; });
+        if (last && !end) dm[last] = (dm[last] || 0) + 1;
+      });
+      drop = Object.keys(dm).map(function (k) { return ["На " + k, dm[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
+    }
+    html += "<section><h2>Где бросают анкету</h2><p class=\"say\">Люди открыли анкету, но заявку не отправили. Здесь видно, на каком месте они остановились.</p>" + list(drop, ["человек", "человека", "человек"]) + "</section>";
 
     var dmax = Math.max.apply(null, data.days.map(function (d) { return d.visits; }).concat([1]));
     html += "<section><h2>По дням, последние 2 недели</h2><p class=\"say\">Высота столбика — сколько было визитов в этот день.</p><div class=\"chart\">" + data.days.map(function (d) {
       return '<div class="col"><span class="v">' + (d.visits || "") + '</span><div class="b" style="height:' + (d.visits / dmax * 100) + '%"><div class="s" style="height:' + (d.visits ? d.sent / d.visits * 100 : 0) + '%"></div></div><span class="d">' + d.day + "</span></div>";
     }).join("") + '</div><div class="legend"><span>визиты</span><span class="g">из них заявки</span></div></section>';
 
-    html += '<div class="two" style="margin-top:14px"><section><h2>Откуда приходят</h2>' + list(p.sources, ["визит", "визита", "визитов"]) + "</section>" +
-      "<section><h2>Какие страницы смотрят</h2>" + list(p.pages, ["раз", "раза", "раз"]) + "</section></div>";
-    html += '<div class="two" style="margin-top:14px"><section><h2>С чего заходят</h2>' + list(p.devices, ["визит", "визита", "визитов"]) + "</section>" +
-      '<section><h2>Афиша и розыгрыш</h2><div class="small"><div class="mini"><b>' + p.afisha + "</b><span>нажали кнопку в окне афиши</span></div><div class=\"mini\"><b>" + data.tickets + "</b><span>" + word(data.tickets, "номер выдан", "номера выдано", "номеров выдано") + " для розыгрыша</span></div></div></section></div>";
+    html += '<section><h2>Откуда приходят</h2>' + list((p.sources || []).map(function (r) { return [srcName(r[0]), r[1]]; }), ["визит", "визита", "визитов"]) + "</section>";
+    html += '<details class="fold"><summary>Подробнее: страницы и устройства</summary><div class="two"><div><h3>Какие страницы смотрят</h3>' + list((p.pages || []).map(function (r) { return [pageName(r[0]), r[1]]; }), ["раз", "раза", "раз"]) + "</div>" +
+      "<div><h3>С чего заходят</h3>" + list(p.devices, ["визит", "визита", "визитов"]) + "</div></div></details>";
+    html += '<div style="margin-top:14px"><section><h2>Афиша и розыгрыш</h2><div class="small"><div class="mini"><b>' + p.afisha + "</b><span>нажали кнопку в окне афиши</span></div><div class=\"mini\"><b>" + data.tickets + "</b><span>" + word(data.tickets, "номер выдан", "номера выдано", "номеров выдано") + " для розыгрыша</span></div></div></section></div>";
     $("out").innerHTML = html;
+    document.querySelectorAll("[data-vf]").forEach(function (b) { b.addEventListener("click", function () { vf = b.getAttribute("data-vf"); vshow = 30; render(); document.getElementById("visits").scrollIntoView({ block: "start" }); }); });
+    var more = $("vmore"); if (more) more.addEventListener("click", function () { vshow += 30; render(); });
   }
 
   function noAccess() {
@@ -185,6 +334,10 @@ h2 { margin: 0 0 6px; font-size: 22px; line-height: 1.2; }
       if (o && o.error === "no access") { try { localStorage.removeItem("arjai-stats-key"); } catch (e) {} noAccess(); return; }
       if (!o || !o.periods) throw new Error("stats");
       data = o; $("upd").textContent = "Обновлено " + o.updated; render();
+      /* подробные заходы приходят отдельно: если старый скрипт их не отдаёт, страница работает как раньше */
+      fetch(API + "?part=visits&key=" + encodeURIComponent(KEY) + "&t=" + Date.now()).then(function (r) { return r.json(); }).then(function (v) {
+        if (v && v.visits) { visits = v.visits; render(); }
+      }).catch(function () { /* без подробностей */ });
     }).catch(function () {
       $("upd").textContent = "";
       $("out").innerHTML = '<div class="state">Не получилось загрузить цифры. Проверьте интернет и нажмите «Обновить».</div>';

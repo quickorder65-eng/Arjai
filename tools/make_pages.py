@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "tools" / "pages"
 BASE = "https://quickorder65-eng.github.io/Arjai/"
-VER = "20261214b"
+VER = "20261218a"
 
 ICON_ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'
 
@@ -211,7 +211,7 @@ def header(page):
     </nav>
     <nav class="lang-switch" aria-label="Язык сайта"><a href="kk/{target}" hreflang="kk" lang="kk">ҚАЗ</a><a href="{target}" hreflang="ru" lang="ru" aria-current="true">РУС</a></nav>
     <button class="menu-toggle" type="button" aria-controls="nav" aria-expanded="false">Меню</button>
-    <a class="btn btn-red header-cta" href="{home}#anketa" data-quiz>Записаться</a>
+    <a class="btn btn-red header-cta" href="{home}#zapis" data-quick>Записаться</a>
   </div>
 </header>
 """
@@ -295,7 +295,7 @@ def footer(page):
   </div>
 </footer>
 
-<button class="float-cta hide" type="button" data-quiz>Анкета — диагностика бесплатно<span class="arrow">{ICON_ARROW}</span></button>
+<button class="float-cta hide" type="button" data-quick>Бесплатная диагностика<span class="arrow">{ICON_ARROW}</span></button>
 
 <dialog class="quiz-dlg" id="quiz" aria-label="Анкета">
   <div class="qz">
